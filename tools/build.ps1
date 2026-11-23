@@ -1,0 +1,49 @@
+<#
+.SYNOPSIS
+  Packages CyberBane MADMAX as a zip for Vortex or a manual install.
+
+.DESCRIPTION
+  Stamps the version into Core/Version.reds, runs the localization check, and writes dist/CyberbaneMadmax-<version>.zip
+  with r6/scripts/CyberbaneMadmax/** at its root. Entries are written with forward slashes through System.IO.Compression:
+  PowerShell 5.1's Compress-Archive writes backslashes, which some extractors and Vortex flatten into one folder.
+
+.EXAMPLE
+  ./tools/build.ps1 -Version 0.1.0
+#>
+param(
+  [Parameter(Mandatory = $true)]
+  [ValidatePattern('^\d+\.\d+\.\d+$')]
+  [string]$Version
+)
+
+$ErrorActionPreference = 'Stop'
+$root = Split-Path -Parent $PSScriptRoot
+$src = Join-Path $root 'src'
+$versionFile = Join-Path $src 'r6/scripts/CyberbaneMadmax/Core/Version.reds'
+
+$text = Get-Content $versionFile -Raw
+$text = [regex]::Replace($text, 'public func MMVersion\(\) -> String = "[^"]*"', "public func MMVersion() -> String = `"$Version`"")
+[System.IO.File]::WriteAllText($versionFile, $text, (New-Object System.Text.UTF8Encoding($false)))
+
+& python -I (Join-Path $PSScriptRoot 'check_loc.py')
+if ($LASTEXITCODE -ne 0) { throw "Localization check failed." }
+
+$dist = Join-Path $root 'dist'
+New-Item -ItemType Directory -Path $dist -Force | Out-Null
+$zip = Join-Path $dist "CyberbaneMadmax-$Version.zip"
+if (Test-Path $zip) { Remove-Item $zip -Force }
+
+Add-Type -AssemblyName System.IO.Compression
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$archive = [System.IO.Compression.ZipFile]::Open($zip, [System.IO.Compression.ZipArchiveMode]::Create)
+try {
+  $count = 0
+  Get-ChildItem -Path $src -Recurse -File | ForEach-Object {
+    $relative = $_.FullName.Substring($src.Length + 1).Replace('\', '/')
+    [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $_.FullName, $relative) | Out-Null
+    $count += 1
+  }
+} finally {
+  $archive.Dispose()
+}
+Write-Host "Built $zip ($count files)." -ForegroundColor Green
