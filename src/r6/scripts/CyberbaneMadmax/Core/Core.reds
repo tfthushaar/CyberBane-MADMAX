@@ -43,10 +43,27 @@ public class MMCoreAnswers extends CBApiAnswerListener {
 
   public func OnAnswer(game: GameInstance, token: Int32, choice: Int32, paid: Bool) -> Void {
     let c = this.core;
-    if IsDefined(c) && token == MMTokenBlood() {
-      c.BloodAnswered(game, choice, paid);
+    if !IsDefined(c) || token != MMTokenBlood() {
+      return;
+    }
+    let clan = MMClanBook.Get(game);
+    let price = IsDefined(clan) ? clan.TakeAsk(token) : 0;
+    if !c.BloodAnswered(game, choice, paid) && paid {
+      MMRefund(game, price, MMAldecaldosSender());
     }
   }
+}
+
+// Cyberbane took the price of an answer for something already settled (paid another way, lapsed, or over): it goes
+// back to V, with a word in the same thread.
+@if(ModuleExists("Cyberbane.Api"))
+public func MMRefund(game: GameInstance, price: Int32, sender: CName) -> Void {
+  if price <= 0 {
+    return;
+  }
+  MMPay(game, price);
+  CyberbaneAPI.SendAside(game, sender, MMTf(n"CyberbaneMadmax-Refund", [IntToString(price)]));
+  MMLog.Info(s"Paid back \(price) taken for an answer to something already settled.");
 }
 
 @if(ModuleExists("Cyberbane.Api"))
@@ -64,6 +81,8 @@ public class MMCore extends MMCoreBase {
   private let m_startedHere: Bool;
   // The nations that count V as family have been told to the rest of the family this session.
   private let m_kinSaid: Bool;
+  // The Nations card is on the Hub this session (with the Nomad Relay site it lives there instead).
+  private let m_cardOn: Bool;
 
   public func Start(game: GameInstance) -> Void {
     this.RegisterNations();
@@ -120,6 +139,9 @@ public class MMCore extends MMCoreBase {
       this.WatchBands(game, book);
       this.RefreshCard(game, book);
       this.BloodExpiry(game);
+      if !this.m_cardOn && !MMSiteOn(game) {
+        this.MakeCard(game);   // the browser's extension was switched off: the card comes back to the Hub
+      }
     }
   }
 
@@ -384,13 +406,15 @@ public class MMCore extends MMCoreBase {
       return false;
     }
     clan.OpenBlood(lives, price, now);
+    clan.NoteAsk(MMTokenBlood(), price);
     return true;
   }
 
-  public func BloodAnswered(game: GameInstance, choice: Int32, paid: Bool) -> Void {
+  // True when a price paid for it was used.
+  public func BloodAnswered(game: GameInstance, choice: Int32, paid: Bool) -> Bool {
     let clan = MMClanBook.Get(game);
     if !IsDefined(clan) || !clan.BloodOpen() {
-      return;
+      return false;
     }
     let lives = clan.BloodLives();
     clan.CloseBlood();
@@ -401,11 +425,26 @@ public class MMCore extends MMCoreBase {
       if texts {
         CyberbaneAPI.SendAside(game, MMAldecaldosSender(), MMT(n"CyberbaneMadmax-Blood-Paid"));
       }
-      return;
+      return true;
     }
     if texts {
       CyberbaneAPI.SendAside(game, MMAldecaldosSender(), MMT(n"CyberbaneMadmax-Blood-Refused"));
     }
+    return false;
+  }
+
+  // Paid from the Nomad Relay site instead of the phone.
+  private func PayBlood(game: GameInstance) -> Void {
+    let clan = MMClanBook.Get(game);
+    if !IsDefined(clan) || !clan.BloodOpen() {
+      return;
+    }
+    let price = clan.BloodPriceOpen();
+    if !MMTake(game, price) {
+      CyberbaneAPI.SendAside(game, MMAldecaldosSender(), MMTf(n"CyberbaneMadmax-Blood-Short", [IntToString(price)]));
+      return;
+    }
+    this.BloodAnswered(game, 0, true);
   }
 
   private func BloodExpiry(game: GameInstance) -> Void {
@@ -470,6 +509,7 @@ public class MMCore extends MMCoreBase {
 
   // ---- The Nations card on the Hub's Gangs page ------------------------------------------------------------
 
+  // With the Nomad Relay site on computers' browsers, the card lives there and the Hub is spared it.
   private func MakeCard(game: GameInstance) -> Void {
     if !IsDefined(this.m_card) {
       this.m_card = new CBHubCardSpec();
@@ -478,7 +518,87 @@ public class MMCore extends MMCoreBase {
       MMCardOrder(this.m_card, MMConfig.CardOrderNations());
     }
     this.RefreshCard(game, MMBook.Get(game));
+    if MMSiteOn(game) {
+      MMLog.Info("The Nations are on the Nomad Relay site, on any computer, and off the Hub.");
+      return;
+    }
+    this.m_cardOn = true;
     CyberbaneAPI.RegisterGangsRow(game, this.m_card, null);
+  }
+
+  // ---- The Nomad Relay site ----------------------------------------------------------------------------------
+
+  public func SitePage(game: GameInstance, page: Int32) -> ref<MMPage> {
+    if page == MMPageRoad() {
+      let road = IsDefined(this.m_jobs) ? this.m_jobs.RoadPage(game) : null;
+      if !IsDefined(road) {
+        road = new MMPage();
+        road.title = MMT(n"CyberbaneMadmax-Hub-RoadTitle");
+        road.subtitle = MMT(n"CyberbaneMadmax-Site-NoRoad");
+      }
+      return road;
+    }
+    if page == MMPageClans() {
+      return this.ClansPage(game);
+    }
+    if !IsDefined(this.m_card) {
+      return null;
+    }
+    let book = MMBook.Get(game);
+    this.RefreshCard(game, book);
+    let p = new MMPage();
+    p.title = MMT(this.m_card.titleKey);
+    p.subtitle = this.m_card.subtitle;
+    p.lines = this.m_card.lines;
+    return p;
+  }
+
+  public func SiteAction(game: GameInstance, page: Int32, action: Int32) -> Void {
+    if page == MMPageRoad() && IsDefined(this.m_jobs) {
+      this.m_jobs.SiteAction(game, action);
+    }
+    if page == MMPageClans() && action == 0 {
+      this.PayBlood(game);
+    }
+  }
+
+  // The clans: the blood price, kinship, the cold shoulder, and how far V is from each of the road's titles.
+  private func ClansPage(game: GameInstance) -> ref<MMPage> {
+    let p = new MMPage();
+    p.title = MMT(n"CyberbaneMadmax-Site-ClansTitle");
+    let clan = MMClanBook.Get(game);
+    let jobs = MMJobBook.Get(game);
+    let code = MMCodeBook.Get(game);
+    if !IsDefined(clan) || !IsDefined(jobs) || !IsDefined(code) {
+      return p;
+    }
+    let lines: array<String>;
+    let actions: array<String>;
+    if clan.BloodOpen() {
+      let left = MaxF(MMConfig.BloodDays() * MMConfig.SecondsPerDay() - (MMRoadNow(game) - clan.BloodAt()), 0.0);
+      let hours = Max(1, CeilF(left / 3600.0));
+      ArrayPush(lines, MMTf(n"CyberbaneMadmax-Site-BloodOpen", [IntToString(clan.BloodLives()), IntToString(clan.BloodPriceOpen()),
+                                                                  IntToString(hours)]));
+      ArrayPush(actions, MMTf(n"CyberbaneMadmax-Site-PayBlood", [IntToString(clan.BloodPriceOpen())]));
+    } else {
+      ArrayPush(lines, MMT(n"CyberbaneMadmax-Site-BloodNone"));
+    }
+    ArrayPush(lines, MMT(clan.Kin() ? n"CyberbaneMadmax-Site-Kin" : n"CyberbaneMadmax-Site-NotKin"));
+    if clan.ColdUntil() > 0.0 {
+      ArrayPush(lines, MMT(n"CyberbaneMadmax-Site-Cold"));
+    }
+    ArrayPush(lines, MMTf(n"CyberbaneMadmax-Site-Ransoms", [IntToString(clan.RansomsPaid())]));
+    ArrayPush(lines, MMT(n"CyberbaneMadmax-Site-TitlesHead"));
+    ArrayPush(lines, MMTf(n"CyberbaneMadmax-Site-TitleCamps", [IntToString(jobs.Done(MMJobCamp())), IntToString(MMConfig.TitleCamps())]));
+    ArrayPush(lines, MMTf(n"CyberbaneMadmax-Site-TitleConvoys", [IntToString(jobs.Done(MMJobConvoy())), IntToString(MMConfig.TitleConvoys())]));
+    ArrayPush(lines, MMTf(n"CyberbaneMadmax-Site-TitleRaffen", [IntToString(clan.RaffenEnded()), IntToString(MMConfig.TitleRaffen())]));
+    ArrayPush(lines, MMTf(n"CyberbaneMadmax-Site-TitleStars", [IntToString(jobs.Done(MMJobStar())), IntToString(MMConfig.TitleStars())]));
+    ArrayPush(lines, MMTf(n"CyberbaneMadmax-Site-TitleWord", [IntToString(code.Kept()), IntToString(MMConfig.TitleWordKept()),
+                                                                IntToString(code.Broken())]));
+    p.subtitle = MMT(clan.Kin() ? n"CyberbaneMadmax-Site-ClansKin" : n"CyberbaneMadmax-Site-ClansSubtitle");
+    p.lines = lines;
+    p.actions = actions;
+    return p;
   }
 
   // The Hub reads the card each time it draws.

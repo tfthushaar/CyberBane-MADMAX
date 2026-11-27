@@ -102,6 +102,32 @@ public class MMLocalizationEnUs extends ModLocalizationPackage {
     this.Text("CyberbaneMadmax-History-BiotechConvoy", "You broke up a Biotechnica convoy in the Badlands.");
     this.Text("CyberbaneMadmax-History-BoxAldecaldos", "You gave the Aldecaldos the black box.");
     this.Text("CyberbaneMadmax-History-BoxCorp", "You sold the black box back to the corporation that lost it.");
+    this.Text("CyberbaneMadmax-Hub-SiteHint", "The rest is on the Nomad Relay, on any computer's browser.");
+    this.Text("CyberbaneMadmax-Refund", "That was already settled. Sending your {0} back.");
+    this.Text("CyberbaneMadmax-Blood-Short", "You're short. The price is {0}.");
+    this.Text("CyberbaneMadmax-Site-Name", "Nomad Relay");
+    this.Text("CyberbaneMadmax-Site-Tagline", "Word from the road, for those who know where to look.");
+    this.Text("CyberbaneMadmax-Site-NavNations", "THE NATIONS");
+    this.Text("CyberbaneMadmax-Site-NavRoad", "THE ROAD");
+    this.Text("CyberbaneMadmax-Site-NavClans", "THE CLANS");
+    this.Text("CyberbaneMadmax-Site-Off", "Nothing on the relay right now. MADMAX is switched off, or Cyberbane isn't running.");
+    this.Text("CyberbaneMadmax-Site-NoRoad", "No work comes on the road without Cyberbane 2.7.5 or later.");
+    this.Text("CyberbaneMadmax-Site-ClansTitle", "The Clans");
+    this.Text("CyberbaneMadmax-Site-ClansSubtitle", "What the families say about you");
+    this.Text("CyberbaneMadmax-Site-ClansKin", "Kin of the Aldecaldos");
+    this.Text("CyberbaneMadmax-Site-BloodOpen", "{0} Aldecaldo lives stand between you and the family. They will take {1} instead of the grudge for {2} more hours.");
+    this.Text("CyberbaneMadmax-Site-PayBlood", "Pay the blood price ({0})");
+    this.Text("CyberbaneMadmax-Site-BloodNone", "No blood price is open with the Aldecaldos.");
+    this.Text("CyberbaneMadmax-Site-Kin", "The Aldecaldos count you as kin.");
+    this.Text("CyberbaneMadmax-Site-NotKin", "The Aldecaldos name kin once they count you as family.");
+    this.Text("CyberbaneMadmax-Site-Cold", "While you work for a corporation, every nation keeps you at arm's length.");
+    this.Text("CyberbaneMadmax-Site-Ransoms", "Ransoms you've paid the raffen: {0}.");
+    this.Text("CyberbaneMadmax-Site-TitlesHead", "Toward the road's titles:");
+    this.Text("CyberbaneMadmax-Site-TitleCamps", "Camps held: {0} of {1}.");
+    this.Text("CyberbaneMadmax-Site-TitleConvoys", "Convoys stopped: {0} of {1}.");
+    this.Text("CyberbaneMadmax-Site-TitleRaffen", "Raffen Rivals ended by your own hand: {0} of {1}.");
+    this.Text("CyberbaneMadmax-Site-TitleStars", "Black boxes recovered: {0} of {1}.");
+    this.Text("CyberbaneMadmax-Site-TitleWord", "Promises kept: {0} of {1}, with {2} broken.");
   }
 
   private func DefineWord() -> Void {

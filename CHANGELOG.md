@@ -19,6 +19,15 @@ the Aldecaldos needs 2.8.2.
 - **Caravans** now drive in two or three of the clan's cars, and a long haul can have an escort car. Both fight beside
   you.
 
+**Less on the Hub**
+- **The Nomad Relay.** With the Browser Extension Framework installed, the Nations, the Road and a new Clans page move
+  to a site of their own on any computer's browser, with buttons to pay the Share and the blood price. The Hub keeps a
+  short Road card. Without the framework, everything stays on the Hub as before.
+
+**Fixes**
+- Answering an old text that asked for money (a Share you had already paid from the Hub, a blood price that had lapsed,
+  a ransom for a job already over) took the money for nothing. It now comes straight back.
+
 **Smaller changes**
 - The road's clocks stop when Cyberbane's do: during the story, a scene, or while you are down.
 - A ransom you pay ends the raffen's hold-out at once, and each kind of event stays open for its own length of time.

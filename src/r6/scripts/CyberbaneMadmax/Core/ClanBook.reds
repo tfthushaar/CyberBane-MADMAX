@@ -24,6 +24,10 @@ public class MMClanBook extends ScriptableSystem {
   // (game time). Kept so a layer can be taken off after a load.
   private persistent let m_coldLayers: array<Int32>;
   private persistent let m_coldUntil: Float;
+  // Priced questions MADMAX has asked and nobody has answered yet: the token and what Cyberbane takes for the first
+  // answer. Cyberbane takes it the moment V answers, so a price taken for something already settled is paid back.
+  private persistent let m_askTokens: array<Int32>;
+  private persistent let m_askPrices: array<Int32>;
 
   public static func Get(game: GameInstance) -> ref<MMClanBook> {
     let c = GameInstance.GetScriptableSystemsContainer(game);
@@ -40,10 +44,13 @@ public class MMClanBook extends ScriptableSystem {
     this.m_kinOffered = false;
     this.m_raffenEnded = 0;
     this.ClearCold();   // Cyberbane drops every layer when it starts over
+    ArrayClear(this.m_askTokens);
+    ArrayClear(this.m_askPrices);
   }
 
   public func BloodOpen() -> Bool { return this.m_bloodAt > 0.0 && this.m_bloodPrice > 0; }
   public func BloodLives() -> Int32 { return this.m_bloodLives; }
+  public func BloodPriceOpen() -> Int32 { return this.m_bloodPrice; }
   public func BloodAt() -> Float { return this.m_bloodAt; }
 
   public func OpenBlood(lives: Int32, price: Int32, now: Float) -> Void {
@@ -96,5 +103,35 @@ public class MMClanBook extends ScriptableSystem {
   public func ClearCold() -> Void {
     ArrayClear(this.m_coldLayers);
     this.m_coldUntil = 0.0;
+  }
+
+  // A priced question asked: a later one with the same token replaces it, and only the last few are kept.
+  public func NoteAsk(token: Int32, price: Int32) -> Void {
+    this.TakeAsk(token);
+    if price <= 0 {
+      return;
+    }
+    ArrayPush(this.m_askTokens, token);
+    ArrayPush(this.m_askPrices, price);
+    while ArraySize(this.m_askTokens) > 16 && ArraySize(this.m_askPrices) > 0 {
+      ArrayErase(this.m_askTokens, 0);
+      ArrayErase(this.m_askPrices, 0);
+    }
+  }
+
+  // What the question with this token cost, forgotten now that it is answered; 0 when it was free or unknown.
+  public func TakeAsk(token: Int32) -> Int32 {
+    let n = Min(ArraySize(this.m_askTokens), ArraySize(this.m_askPrices));
+    let i = 0;
+    while i < n {
+      if this.m_askTokens[i] == token {
+        let price = this.m_askPrices[i];
+        ArrayErase(this.m_askTokens, i);
+        ArrayErase(this.m_askPrices, i);
+        return price;
+      }
+      i += 1;
+    }
+    return 0;
   }
 }

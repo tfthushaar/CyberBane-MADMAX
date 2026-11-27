@@ -55,6 +55,11 @@ Works on Cyberpunk 2077 **2.5** and **2.31**, like Cyberbane. What changed in ea
   towards you for a while, never further than neutral.
 - **On the Hub.** Two cards on Cyberbane's Gangs page: **The Nations** shows where you stand with each nation and the
   work each one brings, and **The Road** shows the job you are on, what you have done so far and any Share you owe.
+- **The Nomad Relay.** With the Browser Extension Framework installed, MADMAX moves off the Hub and onto a site of its
+  own on any computer's browser, so the Hub stays uncluttered. The site has three pages: **The Nations**, **The Road**
+  (with what you have done, and a button to pay the Share) and **The Clans** (the blood price with a button to pay it,
+  kinship, ransoms, and how far you are from each title). The Hub keeps a short Road card: the job you are on, any Share
+  you owe, and its button.
 
 ## Requirements
 
@@ -63,6 +68,9 @@ Install these first:
 - [Cyberbane](https://www.nexusmods.com/cyberpunk2077/mods/35847) **2.7.5** or later, with everything it needs
   (RED4ext, redscript, Codeware). With Cyberbane 2.7.4 the Nations work, but no work comes on the road. Cyberbane 2.8.2
   or later gives you everything.
+
+Recommended: [Browser Extension Framework](https://www.nexusmods.com/cyberpunk2077/mods/10038), which moves MADMAX's
+pages from the Hub to the Nomad Relay site on in-game computers. Without it, everything stays on the Hub.
 
 Recommended: [Mod Settings](https://www.nexusmods.com/cyberpunk2077/mods/4885), to change MADMAX's settings. Without it,
 MADMAX runs on its defaults.
@@ -93,8 +101,9 @@ MADMAX's own progress lives in your saves: a save made while MADMAX is removed l
   For a ransom, the first answer in the thread pays it on the spot.
 - **Raffen hunts.** Find the Rival the way you find any Rival in Cyberbane: their file on the Hub, word on the street,
   buying where they are hiding.
-- **Paying the Share.** Answer the nation's text, or pick **The Road** on the Hub's Gangs page and press
-  **Pay the share**.
+- **Paying the Share.** Answer the nation's text, or pick **The Road** on the Hub's Gangs page (or open the Nomad Relay's
+  Road page on a computer) and press **Pay the share**. Pay one way and then answer the old text anyway, and the money
+  comes straight back.
 - If Cyberbane's **Where messages go** is not set to the phone, offers still come, but as plain messages with nothing to
   answer. The job goes ahead and you have promised nothing.
 

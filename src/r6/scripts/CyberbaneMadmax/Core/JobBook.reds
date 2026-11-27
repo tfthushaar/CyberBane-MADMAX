@@ -132,4 +132,7 @@ public abstract class MMJobsBase extends IScriptable {
   public func Start(game: GameInstance) -> Void {}
   public func Stop(game: GameInstance) -> Void {}
   public func Reset(game: GameInstance) -> Void {}
+  // The Road page of the Nomad Relay site, in full, and its buttons.
+  public func RoadPage(game: GameInstance) -> ref<MMPage> { return null; }
+  public func SiteAction(game: GameInstance, action: Int32) -> Void {}
 }

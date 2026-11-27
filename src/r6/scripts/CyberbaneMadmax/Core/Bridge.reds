@@ -1,5 +1,8 @@
 module CyberbaneMadmax
 
+@if(ModuleExists("BrowserExtension.System"))
+import BrowserExtension.System.*
+
 // The one place the always-compiled half meets the guarded half.
 // Each function comes as a pair, the real one when its module is in the build and a stand-in when it isn't, so the
 // caller compiles either way. A stand-in that has to name a Cyberbane type is kept to builds that have one.
@@ -214,6 +217,21 @@ public func MMJoinCrew(game: GameInstance, record: TweakDBID, name: String, loya
 @if(!ModuleExists("Cyberbane.Api4"))
 public func MMJoinCrew(game: GameInstance, record: TweakDBID, name: String, loyalty: Int32) -> Int32 {
   return 0;
+}
+
+// ---- Browser Extension Framework ----------------------------------------------------------------------------------
+
+// The Nomad Relay site is on every computer's browser: the Hub then keeps only what V needs on the road.
+@if(ModuleExists("Cyberbane.Api") && ModuleExists("BrowserExtension.System"))
+public func MMSiteOn(game: GameInstance) -> Bool {
+  let c = GameInstance.GetScriptableSystemsContainer(game);
+  let sys = IsDefined(c) ? c.Get(n"BrowserExtension.System.BrowserExtensionSystem") as BrowserExtensionSystem : null;
+  return IsDefined(sys) && sys.IsEnabled();
+}
+
+@if(ModuleExists("Cyberbane.Api") && !ModuleExists("BrowserExtension.System"))
+public func MMSiteOn(game: GameInstance) -> Bool {
+  return false;
 }
 
 // ---- Mod Settings ---------------------------------------------------------------------------------------------------

@@ -8,7 +8,24 @@ public abstract class MMCoreBase extends IScriptable {
   public func Start(game: GameInstance) -> Void {}
   public func Tick(game: GameInstance) -> Void {}
   public func Stop(game: GameInstance) -> Void {}
+  // A page of the Nomad Relay site on a computer's browser, and one of its buttons pressed.
+  public func SitePage(game: GameInstance, page: Int32) -> ref<MMPage> { return null; }
+  public func SiteAction(game: GameInstance, page: Int32, action: Int32) -> Void {}
 }
+
+// What a page shows, as data: the same title, lines and buttons a Hub card carries. The site only draws it.
+public class MMPage extends IScriptable {
+  public let title: String;
+  public let subtitle: String;
+  public let lines: array<String>;
+  public let actions: array<String>;
+}
+
+// The Nomad Relay site's pages.
+public func MMPageNations() -> Int32 = 0
+public func MMPageRoad() -> Int32 = 1
+public func MMPageClans() -> Int32 = 2
+public func MMPageCount() -> Int32 = 3
 
 // Lines go to CET's gamelog.log, beside Cyberbane's. English only: they are for bug reports.
 public abstract class MMLog {
@@ -108,6 +125,10 @@ public class MMSystem extends ScriptableSystem {
   public static func Get(game: GameInstance) -> ref<MMSystem> {
     let c = GameInstance.GetScriptableSystemsContainer(game);
     return IsDefined(c) ? c.Get(n"CyberbaneMadmax.MMSystem") as MMSystem : null;
+  }
+
+  public func Core() -> ref<MMCoreBase> {
+    return this.m_core;
   }
 
   public func Settings() -> ref<MMSettings> {

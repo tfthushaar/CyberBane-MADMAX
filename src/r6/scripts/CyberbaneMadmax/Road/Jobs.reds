@@ -727,6 +727,10 @@ public class MMJobs extends MMJobsBase {
     ArrayPush(options, MMT(n"CyberbaneMadmax-Answer-NotMine"));
     let text = MMTf(n"CyberbaneMadmax-Offer-Ransom", [name, IntToString(MMConfig.RansomPrice()), CyberbaneAPI.ClockWord(from)]);
     if CyberbaneAPI.AskPriced(game, MMAldecaldosSender(), text, options, MMConfig.RansomPrice(), book.Serial(), this.m_answers) {
+      let clan = MMClanBook.Get(game);
+      if IsDefined(clan) {
+        clan.NoteAsk(book.Serial(), MMConfig.RansomPrice());
+      }
       book.SetState(MMJobOffered());
     } else {
       if this.S(game).texts {
@@ -826,44 +830,54 @@ public class MMJobs extends MMJobsBase {
 
   // ---- Answers ---------------------------------------------------------------------------------------------
 
+  // Cyberbane takes a price the moment V answers; one taken for something already settled (paid from the Hub or the
+  // site, lapsed, or a job already over) goes back to V.
   public func OnAnswer(game: GameInstance, token: Int32, choice: Int32, paid: Bool) -> Void {
+    let clan = MMClanBook.Get(game);
+    let price = IsDefined(clan) ? clan.TakeAsk(token) : 0;
+    if !this.Answered(game, token, choice, paid) && paid {
+      MMRefund(game, price, token >= MMTokenShare() ? MMNationSender(token - MMTokenShare()) : MMAldecaldosSender());
+    }
+  }
+
+  // True when a price paid with the answer was used.
+  private func Answered(game: GameInstance, token: Int32, choice: Int32, paid: Bool) -> Bool {
     let book = MMJobBook.Get(game);
     if token >= MMTokenShare() {
-      this.ShareAnswered(game, token - MMTokenShare(), choice, paid);
-      return;
+      return this.ShareAnswered(game, token - MMTokenShare(), choice, paid);
     }
     if token == MMTokenBox() {
       this.BoxAnswered(game, choice);
-      return;
+      return false;
     }
     if token == MMTokenKin() {
       this.KinAnswered(game, choice);
-      return;
+      return false;
     }
     if !IsDefined(book) || token != book.Serial() || book.State() != MMJobOffered() {
-      return;   // an old question, for a job already over
+      return false;   // an old question, for a job already over
     }
     if book.Kind() == MMJobRansom() {
-      this.RansomAnswered(game, book, choice, paid);
-      return;
+      return this.RansomAnswered(game, book, choice, paid);
     }
     if choice == 0 {
       this.Accept(game, book, true);
-      return;
+      return false;
     }
     // No. An event goes ahead without V's promise; anything else is simply not taken.
     if MMJobIsEvent(book.Kind()) {
       book.SetState(MMJobAccepted());
       book.SetPromised(false);
-      return;
+      return false;
     }
     this.Finish(game, book, MMEndDeclined());
+    return false;
   }
 
-  private func RansomAnswered(game: GameInstance, book: ref<MMJobBook>, choice: Int32, paid: Bool) -> Void {
+  private func RansomAnswered(game: GameInstance, book: ref<MMJobBook>, choice: Int32, paid: Bool) -> Bool {
     if choice == 0 {
       if !paid {
-        return;   // V couldn't pay; the question stays open
+        return false;   // V couldn't pay; the question stays open
       }
       // Paid: the raffen let them go, and nobody is placed at the hold-out.
       this.m_ransom.paid = true;
@@ -875,10 +889,11 @@ public class MMJobs extends MMJobsBase {
       }
       this.Finish(game, book, MMEndKept());
       MMEndEvent(game, MMEventRansom());   // nobody is held there now, so the slot is free for the next event
-      return;
+      return true;
     }
     book.SetState(MMJobAccepted());
     book.SetPromised(choice == 1);
+    return false;
   }
 
   private func Accept(game: GameInstance, book: ref<MMJobBook>, promised: Bool) -> Void {
@@ -1491,20 +1506,27 @@ public class MMJobs extends MMJobsBase {
           let options: array<String>;
           ArrayPush(options, MMT(n"CyberbaneMadmax-Share-Pay"));
           ArrayPush(options, MMT(n"CyberbaneMadmax-Share-Later"));
-          CyberbaneAPI.AskPriced(game, MMNationSender(i), MMTf(n"CyberbaneMadmax-Share-Ask", [IntToString(owed)]),
-                                 options, owed, MMTokenShare() + i, this.m_answers);
+          if CyberbaneAPI.AskPriced(game, MMNationSender(i), MMTf(n"CyberbaneMadmax-Share-Ask", [IntToString(owed)]),
+                                    options, owed, MMTokenShare() + i, this.m_answers) {
+            let clan = MMClanBook.Get(game);
+            if IsDefined(clan) {
+              clan.NoteAsk(MMTokenShare() + i, owed);
+            }
+          }
         }
       }
       i += 1;
     }
   }
 
-  private func ShareAnswered(game: GameInstance, nation: Int32, choice: Int32, paid: Bool) -> Void {
+  // True when the price paid went to a share still owed.
+  private func ShareAnswered(game: GameInstance, nation: Int32, choice: Int32, paid: Bool) -> Bool {
     let code = MMCodeBook.Get(game);
-    if !IsDefined(code) || nation < 0 || nation >= MMNationCount() || choice != 0 || !paid {
-      return;
+    if !IsDefined(code) || nation < 0 || nation >= MMNationCount() || choice != 0 || !paid || code.Owed(nation) <= 0 {
+      return false;
     }
     this.SharePaid(game, code, nation);
+    return true;
   }
 
   private func SharePaid(game: GameInstance, code: ref<MMCodeBook>, nation: Int32) -> Void {
@@ -1574,7 +1596,34 @@ public class MMJobs extends MMJobsBase {
     CyberbaneAPI.RegisterGangsRow(game, this.m_card, this.m_actions);
   }
 
+  // The Hub reads the card each time it draws. With the Nomad Relay site on computers' browsers, the card keeps only the
+  // job and the Share; the rest is on the site's Road page.
   private func RefreshCard(game: GameInstance, book: ref<MMJobBook>) -> Void {
+    this.FillRoad(game, book, !MMSiteOn(game));
+  }
+
+  public func RoadPage(game: GameInstance) -> ref<MMPage> {
+    let book = MMJobBook.Get(game);
+    if !IsDefined(book) || !IsDefined(this.m_card) {
+      return null;
+    }
+    this.FillRoad(game, book, true);
+    let p = new MMPage();
+    p.title = MMT(this.m_card.titleKey);
+    p.subtitle = this.m_card.subtitle;
+    p.lines = this.m_card.lines;
+    p.actions = this.m_card.actions;
+    this.RefreshCard(game, book);   // the Hub's own card back as the Hub shows it
+    return p;
+  }
+
+  public func SiteAction(game: GameInstance, action: Int32) -> Void {
+    if action == 0 {
+      this.PayShares(game);
+    }
+  }
+
+  private func FillRoad(game: GameInstance, book: ref<MMJobBook>, full: Bool) -> Void {
     if !IsDefined(this.m_card) {
       return;
     }
@@ -1599,16 +1648,21 @@ public class MMJobs extends MMJobsBase {
         ArrayPush(lines, MMTf(n"CyberbaneMadmax-Hub-HuntLine", [CyberbaneAPI.RivalName(game, book.Rival()), MMT(MMCrimeKey(MMCrimeOf(book.Rival())))]));
       }
     }
-    ArrayPush(lines, MMTf(n"CyberbaneMadmax-Hub-DoneLine", [IntToString(book.Done(MMJobConvoy())), IntToString(book.Done(MMJobCamp())),
+    if full {
+      ArrayPush(lines, MMTf(n"CyberbaneMadmax-Hub-DoneLine", [IntToString(book.Done(MMJobConvoy())), IntToString(book.Done(MMJobCamp())),
                                                             IntToString(book.Done(MMJobStar())),
                                                             IntToString(book.Done(MMJobHaul()) + book.Done(MMJobStorm())
                                                                         + book.Done(MMJobBorder()) + book.Done(MMJobExodus())),
                                                             IntToString(book.Done(MMJobHunt())), IntToString(book.Done(MMJobClaim())),
                                                             IntToString(book.Done(MMJobRansom())), IntToString(book.Done(MMJobFields()))]));
+    }
     let actions: array<String>;
     if owed > 0 {
       ArrayPush(lines, MMTf(n"CyberbaneMadmax-Hub-OwedLine", [IntToString(owed)]));
       ArrayPush(actions, MMTf(n"CyberbaneMadmax-Hub-PayShare", [IntToString(owed)]));
+    }
+    if !full {
+      ArrayPush(lines, MMT(n"CyberbaneMadmax-Hub-SiteHint"));
     }
     this.m_card.lines = lines;
     this.m_card.actions = actions;
