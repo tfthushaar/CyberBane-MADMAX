@@ -1,0 +1,100 @@
+module CyberbaneMadmax
+
+// The clans' book: blood prices, ransoms, the lifepath threads, kinship and the cold shoulder.
+// Its own book, so the nations', the Code's and the job's books keep their shape.
+
+public class MMClanBook extends ScriptableSystem {
+  // A blood price waiting for V's answer: how many lives, what it costs, and when it was opened (road time, 0 for none).
+  private persistent let m_bloodLives: Int32;
+  private persistent let m_bloodPrice: Int32;
+  private persistent let m_bloodAt: Float;
+  // When each blood price was opened, to tell a second one inside a month (no price then, only the grudge).
+  private persistent let m_bloodTimes: array<Float>;
+  // Ransoms V has paid: the raffen come back sooner for a payer.
+  private persistent let m_ransomsPaid: Int32;
+  // A Nomad V's Bakker thread, step by step (0 none yet), and whether a Corpo V has had the nations' cold first word.
+  private persistent let m_bakkerStep: Int32;
+  private persistent let m_coldSent: Bool;
+  // The Aldecaldos named V kin, and whether one of them has been offered a place in V's crew.
+  private persistent let m_kin: Bool;
+  private persistent let m_kinOffered: Bool;
+  // Wraith Rivals V ended with V's own hand.
+  private persistent let m_raffenEnded: Int32;
+  // The cold shoulder while V works for a corporation: Cyberbane's handles for the nations' layers, and when they run out
+  // (game time). Kept so a layer can be taken off after a load.
+  private persistent let m_coldLayers: array<Int32>;
+  private persistent let m_coldUntil: Float;
+
+  public static func Get(game: GameInstance) -> ref<MMClanBook> {
+    let c = GameInstance.GetScriptableSystemsContainer(game);
+    return IsDefined(c) ? c.Get(n"CyberbaneMadmax.MMClanBook") as MMClanBook : null;
+  }
+
+  public func Clear() -> Void {
+    this.CloseBlood();
+    ArrayClear(this.m_bloodTimes);
+    this.m_ransomsPaid = 0;
+    this.m_bakkerStep = 0;
+    this.m_coldSent = false;
+    this.m_kin = false;
+    this.m_kinOffered = false;
+    this.m_raffenEnded = 0;
+    this.ClearCold();   // Cyberbane drops every layer when it starts over
+  }
+
+  public func BloodOpen() -> Bool { return this.m_bloodAt > 0.0 && this.m_bloodPrice > 0; }
+  public func BloodLives() -> Int32 { return this.m_bloodLives; }
+  public func BloodAt() -> Float { return this.m_bloodAt; }
+
+  public func OpenBlood(lives: Int32, price: Int32, now: Float) -> Void {
+    this.m_bloodLives = lives;
+    this.m_bloodPrice = price;
+    this.m_bloodAt = now;
+    ArrayPush(this.m_bloodTimes, now);
+  }
+
+  public func CloseBlood() -> Void {
+    this.m_bloodLives = 0;
+    this.m_bloodPrice = 0;
+    this.m_bloodAt = 0.0;
+  }
+
+  // Blood prices opened since a given time.
+  public func BloodSince(t: Float) -> Int32 {
+    let n = 0;
+    for at in this.m_bloodTimes {
+      if at >= t {
+        n += 1;
+      }
+    }
+    return n;
+  }
+
+  public func RansomsPaid() -> Int32 { return this.m_ransomsPaid; }
+  public func AddRansomPaid() -> Void { this.m_ransomsPaid += 1; }
+  public func BakkerStep() -> Int32 { return this.m_bakkerStep; }
+  public func SetBakkerStep(s: Int32) -> Void { this.m_bakkerStep = s; }
+  public func ColdSent() -> Bool { return this.m_coldSent; }
+  public func SetColdSent() -> Void { this.m_coldSent = true; }
+
+  public func Kin() -> Bool { return this.m_kin; }
+  public func SetKin() -> Void { this.m_kin = true; }
+  public func KinOffered() -> Bool { return this.m_kinOffered; }
+  public func SetKinOffered() -> Void { this.m_kinOffered = true; }
+  public func ClearKinOffered() -> Void { this.m_kinOffered = false; }
+  public func RaffenEnded() -> Int32 { return this.m_raffenEnded; }
+  public func AddRaffenEnded() -> Void { this.m_raffenEnded += 1; }
+
+  public func ColdLayers() -> array<Int32> { return this.m_coldLayers; }
+  public func ColdUntil() -> Float { return this.m_coldUntil; }
+
+  public func SetCold(handles: array<Int32>, until: Float) -> Void {
+    this.m_coldLayers = handles;
+    this.m_coldUntil = until;
+  }
+
+  public func ClearCold() -> Void {
+    ArrayClear(this.m_coldLayers);
+    this.m_coldUntil = 0.0;
+  }
+}

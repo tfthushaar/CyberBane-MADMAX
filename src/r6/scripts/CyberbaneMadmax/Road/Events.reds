@@ -1,13 +1,11 @@
 module CyberbaneMadmax
 
-// The road's two events, run by Cyberbane's gang-life engine (API/EventKinds.reds): the engine keeps the pin, the time to
-// the minute, the holds (story, scenes, jobs) and the one event slot, places nothing until V is near and the time has
-// come, and releases the group a handler hands back. Each handler asks for its people (CyberbaneAPI.RequestGroup), sets
-// sides (SetGroupsHostile / SetGroupsNeutral), watches, and tells the job director how it ended.
+// The road's events, run on Cyberbane's event engine.
+// The engine keeps the pin, the clock, the holds and the one slot, and places nothing until V is near and the time has
+// come; each handler asks for its people, sets sides, watches, and tells the job director how it ended.
 
-// Fire at the Camp (nomad.md 8.5): a road camp of Aldecaldos, never the story's own camp, and a Wraith warband. The camp's
-// people stand on V's side (Cyberbane pairs them against V's enemies); the warband is set against the camp, so they fight
-// each other with or without V. A second wave, led by one of the raffen's heavies, once V's name carries.
+// A raid on a road camp of Aldecaldos, never the story's own camp. The camp's people stand on V's side and the warband is
+// set against them, so they fight with or without V. A second wave, led by a raffen heavy, once V's name carries.
 @if(ModuleExists("Cyberbane.Api2"))
 public class MMCampHandler extends CBEventKindHandler {
   public let jobs: wref<MMJobs>;
@@ -128,9 +126,9 @@ public class MMCampHandler extends CBEventKindHandler {
   }
 }
 
-// Falling Star (nomad.md 8.4): a corporate AV down in the hills, wrecked, with raffen already picking at it and the
-// corporation's recovery team coming by road. One time in four the raffen are the recovery team's hired guns: set neutral
-// to each other, both against V. The black box is laid in the wreck for V once nobody is left standing over it.
+// A corporate AV down in the hills, with raffen picking at it and the corporation's recovery team coming by road. One time
+// in four the raffen are the team's hired guns: neutral to each other, both against V. The black box is laid in the wreck
+// once nobody is left standing over it.
 @if(ModuleExists("Cyberbane.Api2"))
 public class MMStarHandler extends CBEventKindHandler {
   public let jobs: wref<MMJobs>;
@@ -239,6 +237,154 @@ public class MMStarHandler extends CBEventKindHandler {
     let j = this.jobs;
     if IsDefined(j) {
       j.EventEnded(game, MMJobStar(), placed, recovered);
+    }
+  }
+}
+
+// The raffen's hold-out: a few of them and the one they took. Once the ransom is paid nobody is placed; otherwise the
+// captive stands on V's side and Cyberbane sets them against V's enemies once the shooting starts.
+@if(ModuleExists("Cyberbane.Api2"))
+public class MMRansomHandler extends CBEventKindHandler {
+  public let jobs: wref<MMJobs>;
+  public let paid: Bool;
+  private let m_keepers: Int32;
+  private let m_captive: Int32;
+  private let m_seen: Bool;
+  // 0 still going, 1 brought back, 2 lost.
+  private let m_outcome: Int32;
+
+  private func Clear() -> Void {
+    this.m_keepers = 0;
+    this.m_captive = 0;
+    this.m_seen = false;
+    this.m_outcome = 0;
+  }
+
+  public func Announce(game: GameInstance, ev: ref<CBStreetEvent>) -> String {
+    let j = this.jobs;
+    if IsDefined(j) {
+      j.eventFrom = ev.from;
+    }
+    return "";
+  }
+
+  public func Place(game: GameInstance, ev: ref<CBStreetEvent>) -> Int32 {
+    if this.paid {
+      return 0;
+    }
+    this.Clear();
+    let spec = new CBSpawnSpec();
+    spec.faction = n"Wraiths";
+    spec.records = MMWraithCrew();
+    spec.count = MMConfig.RansomKeepers();
+    spec.place = CBApiPlaceAt();
+    spec.at = ev.at;
+    spec.onVsSide = false;
+    spec.grade = CBApiGradeCrew();
+    this.m_keepers = CyberbaneAPI.RequestGroup(game, spec);
+    if this.m_keepers <= 0 {
+      return 0;
+    }
+    let held = new CBSpawnSpec();
+    held.faction = n"Aldecaldos";
+    held.records = MMCaptive();
+    held.count = 1;
+    held.place = CBApiPlaceAt();
+    held.at = new Vector4(ev.at.X + 4.0, ev.at.Y + 3.0, ev.at.Z, 1.0);
+    held.onVsSide = true;
+    held.grade = CBApiGradeCrew();
+    this.m_captive = CyberbaneAPI.RequestGroup(game, held);
+    MMLog.Info("The raffen's hold-out is in place.");
+    return this.m_keepers;
+  }
+
+  public func Watch(game: GameInstance, ev: ref<CBStreetEvent>, handle: Int32) -> Bool {
+    let keepers = CyberbaneAPI.GroupAlive(game, this.m_keepers);
+    if keepers > 0 {
+      this.m_seen = true;
+    }
+    if this.m_captive > 0 && CyberbaneAPI.GroupAlive(game, this.m_captive) == 0 {
+      this.m_outcome = 2;
+      return true;
+    }
+    if this.m_seen && keepers == 0 {
+      this.m_outcome = this.m_captive > 0 ? 1 : 2;
+      return true;
+    }
+    return false;
+  }
+
+  public func Ended(game: GameInstance, ev: ref<CBStreetEvent>, placed: Bool) -> Void {
+    if this.m_captive > 0 {
+      CyberbaneAPI.ReleaseGroup(game, this.m_captive);
+    }
+    let back = this.m_outcome == 1;
+    this.Clear();
+    let j = this.jobs;
+    if IsDefined(j) {
+      j.EventEnded(game, MMJobRansom(), placed, back);
+    }
+  }
+}
+
+// Biotechnica's field crew in the flats: its hired guns, who count for no corporation in the game. Broken up once none of
+// them stands; if V never comes, the crew works on and the event closes with its window.
+@if(ModuleExists("Cyberbane.Api2"))
+public class MMFieldsHandler extends CBEventKindHandler {
+  public let jobs: wref<MMJobs>;
+  private let m_guards: Int32;
+  private let m_seen: Bool;
+  private let m_broken: Bool;
+
+  public func Announce(game: GameInstance, ev: ref<CBStreetEvent>) -> String {
+    let j = this.jobs;
+    if IsDefined(j) {
+      j.eventFrom = ev.from;
+    }
+    return "";
+  }
+
+  public func Place(game: GameInstance, ev: ref<CBStreetEvent>) -> Int32 {
+    let j = this.jobs;
+    this.m_seen = false;
+    this.m_broken = false;
+    let spec = new CBSpawnSpec();
+    spec.faction = IsDefined(j) && j.Registered(n"Biotechnica") ? n"Biotechnica" : n"";
+    spec.records = MMFieldGuards();
+    spec.count = MMConfig.FieldsGuards();
+    spec.place = CBApiPlaceAt();
+    spec.at = ev.at;
+    spec.onVsSide = false;
+    spec.grade = CBApiGradeCrew();
+    this.m_guards = CyberbaneAPI.RequestGroup(game, spec);
+    if this.m_guards <= 0 {
+      this.m_guards = 0;
+      return 0;
+    }
+    MMLog.Info("Biotechnica's field crew is at work.");
+    return this.m_guards;
+  }
+
+  public func Watch(game: GameInstance, ev: ref<CBStreetEvent>, handle: Int32) -> Bool {
+    let left = CyberbaneAPI.GroupAlive(game, this.m_guards);
+    if left > 0 {
+      this.m_seen = true;
+    }
+    if this.m_seen && left == 0 {
+      this.m_broken = true;
+      return true;
+    }
+    return false;
+  }
+
+  public func Ended(game: GameInstance, ev: ref<CBStreetEvent>, placed: Bool) -> Void {
+    let broken = this.m_broken;
+    this.m_guards = 0;
+    this.m_seen = false;
+    this.m_broken = false;
+    let j = this.jobs;
+    if IsDefined(j) {
+      j.EventEnded(game, MMJobFields(), placed, broken);
     }
   }
 }

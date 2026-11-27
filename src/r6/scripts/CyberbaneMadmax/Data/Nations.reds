@@ -1,14 +1,8 @@
 module CyberbaneMadmax
 
-// The Nations (nomad.md 5.2 and 6).
-//
-// The game has people and cars only for the Aldecaldos and the Wraiths, which are Cyberbane's own factions. The other
-// nations have no bodies to put in the world, so they are standing-only factions registered with Cyberbane: they have
-// standing, decay and a posture with V, and never send anybody. Around Night City their work rides with the Aldecaldos.
-//
-// A nation is a position in this table, saved by position in MADMAX's books: only ever add at the end. Which nation does
-// what is flavour (some of it from the idea sheet, low confidence until checked in game, spike S-10), kept here so a
-// change is one line.
+// The Nomad Nations and the bands of standing with them.
+// The nations have no people of their own in the game, so they are standing-only factions registered with Cyberbane;
+// around Night City their work rides with the Aldecaldos. A nation is saved by its position here: add only at the end.
 
 public func MMNationCount() -> Int32 = 4
 
@@ -33,7 +27,6 @@ public func MMNationIndex(id: CName) -> Int32 {
   return -1;
 }
 
-// The nation's name, as a contact and on the Hub.
 public func MMNationNameKey(i: Int32) -> CName {
   switch i {
     case 0: return n"CyberbaneMadmax-Nation-SnakeNation";
@@ -44,7 +37,6 @@ public func MMNationNameKey(i: Int32) -> CName {
   }
 }
 
-// The phone contact a nation texts from: the nation itself, as Cyberbane's gangs text as themselves.
 public func MMNationSender(i: Int32) -> CName {
   switch i {
     case 0: return n"MMSnakeNation";
@@ -55,7 +47,7 @@ public func MMNationSender(i: Int32) -> CName {
   }
 }
 
-// What each nation respects, shown on its card the way Cyberbane shows a gang's code.
+// What each nation respects, shown on its row the way Cyberbane shows a gang's code.
 public func MMNationRespectKey(i: Int32) -> CName {
   switch i {
     case 0: return n"CyberbaneMadmax-Code-SnakeRespect";
@@ -66,7 +58,7 @@ public func MMNationRespectKey(i: Int32) -> CName {
   }
 }
 
-// The work each nation will bring V (later milestones), said on the Hub so the player knows what to expect from whom.
+// The work each nation brings, said on the Hub.
 public func MMNationWorkKey(i: Int32) -> CName {
   switch i {
     case 0: return n"CyberbaneMadmax-Work-Snake";
@@ -77,11 +69,9 @@ public func MMNationWorkKey(i: Int32) -> CName {
   }
 }
 
-// Dust is Cyberbane's broker for the Badlands. MADMAX's word from the road comes from the same contact: the same name,
-// so the same thread on the phone.
-public func MMDustSender() -> CName = n"MMDust"
-
-// ---- Bands (nomad.md 6.2) ----------------------------------------------------------------------------
+// MADMAX's word from the road: a nomad radio relay that passes news between the clans. Its own contact, never
+// Cyberbane's Badlands broker.
+public func MMRelaySender() -> CName = n"MMRelay"
 
 public func MMBandShutOut() -> Int32 = 0
 public func MMBandStranger() -> Int32 = 1
@@ -107,7 +97,6 @@ public func MMBandKey(band: Int32) -> CName {
   }
 }
 
-// What a band means, in a few words, for the Hub.
 public func MMBandMeansKey(band: Int32) -> CName {
   switch band {
     case 0: return n"CyberbaneMadmax-Band-ShutOutMeans";
@@ -118,7 +107,7 @@ public func MMBandMeansKey(band: Int32) -> CName {
   }
 }
 
-// The bit a band is remembered by once reached (MMBook.HasBand), 0 for the bands below Known.
+// The bit a band is remembered by once reached; 0 for the bands below Known.
 public func MMBandBit(band: Int32) -> Int32 {
   if band == MMBandKnown() { return 1; }
   if band == MMBandTrusted() { return 2; }
@@ -126,7 +115,6 @@ public func MMBandBit(band: Int32) -> Int32 {
   return 0;
 }
 
-// A nation's first word to V on reaching a band.
 public func MMBandIntroKey(nation: Int32, band: Int32) -> CName {
   if band == MMBandFamily() {
     return n"CyberbaneMadmax-Intro-Family";

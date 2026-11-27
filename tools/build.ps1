@@ -27,6 +27,8 @@ $text = [regex]::Replace($text, 'public func MMVersion\(\) -> String = "[^"]*"',
 
 & python -I (Join-Path $PSScriptRoot 'check_loc.py')
 if ($LASTEXITCODE -ne 0) { throw "Localization check failed." }
+& python -I (Join-Path $PSScriptRoot 'checks.py')
+if ($LASTEXITCODE -ne 0) { throw "A build check failed (removed scripts, abilities, wraps, talk ids or settings)." }
 
 $dist = Join-Path $root 'dist'
 New-Item -ItemType Directory -Path $dist -Force | Out-Null

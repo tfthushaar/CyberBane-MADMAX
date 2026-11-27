@@ -2,11 +2,9 @@ module CyberbaneMadmax
 
 import Codeware.Localization.*
 
-// MADMAX's text, through Codeware's localization: a provider of its own with its own keys (CyberbaneMadmax-<Area>-<Id>),
-// so it never writes over Cyberbane's. The game's lookup is shared, which is how Cyberbane's Hub, History and phone show
-// MADMAX's lines from the keys MADMAX hands them.
-//
-// English only for now, and the fallback for every language: a key a later translation lacks shows in English.
+// MADMAX's text, through a Codeware localization provider of its own.
+// Its keys never collide with Cyberbane's, and the game's lookup is shared, so Cyberbane's Hub and phone show MADMAX's
+// lines from the keys it hands them. English for every language until a translation exists.
 
 public class MMLocalizationProvider extends ModLocalizationProvider {
   private let m_english: ref<ModLocalizationPackage>;

@@ -1,31 +1,23 @@
 module CyberbaneMadmax
 
-// CyberBane MADMAX - Nomad Expansion: the part that always compiles.
-//
-// MADMAX is an add-on to Cyberbane and talks to it only through Cyberbane's extension API (README, "For mod authors").
-// redscript compiles every installed mod together, so a reference to Cyberbane's API on an install without it would stop
-// every script mod from loading. Everything that names a Cyberbane type therefore lives in classes guarded by
-// @if(ModuleExists("Cyberbane.Api")) (Core/Core.reds). What is here names none of them: the system that owns the session
-// and its tick, the base class the guarded core extends, the log and the text lookup. Without Cyberbane, MMMakeCore hands
-// back nothing (Core/Bridge.reds), the system never ticks, and MADMAX does nothing at all.
+// CyberBane MADMAX: the part that always compiles.
+// Nothing here names a Cyberbane type, so an install without Cyberbane still compiles; the guarded core does the work
+// and the bridge hands this session nothing when Cyberbane's API is missing.
 
-// What the guarded core does with a session. The base does nothing, so a build without Cyberbane has nothing to run.
 public abstract class MMCoreBase extends IScriptable {
   public func Start(game: GameInstance) -> Void {}
   public func Tick(game: GameInstance) -> Void {}
   public func Stop(game: GameInstance) -> Void {}
 }
 
-// Log lines reach bin\x64\plugins\cyber_engine_tweaks\gamelog.log wherever Cyber Engine Tweaks is installed, beside
-// Cyberbane's own. English only: they are for bug reports.
+// Lines go to CET's gamelog.log, beside Cyberbane's. English only: they are for bug reports.
 public abstract class MMLog {
   public static func Info(message: String) -> Void {
     FTLog(s"[MADMAX] \(message)");
   }
 }
 
-// A line the player reads, by its key (Localization/en-us/English.reds). The game's own lookup, which Codeware fills from
-// every mod's provider, so Cyberbane's Hub, History and phone read MADMAX's keys the same way.
+// A line the player reads, by its key. The game's own lookup, so Cyberbane's Hub and phone read MADMAX's keys too.
 public func MMT(key: CName) -> String {
   let s = GetLocalizedTextByKey(key);
   return StrLen(s) > 0 ? s : NameToString(key);
@@ -42,7 +34,6 @@ public func MMTf(key: CName, slots: array<String>) -> String {
   return out;
 }
 
-// One of several lines, by a roll.
 public func MMPick(keys: array<CName>) -> String {
   let n = ArraySize(keys);
   return n > 0 ? MMT(keys[RandRange(0, n)]) : "";
@@ -53,8 +44,14 @@ public func MMGameSeconds(game: GameInstance) -> Float {
   return IsDefined(ts) ? ts.GetGameTimeStamp() : 0.0;
 }
 
-// V's lifepath, the game's gamedataLifePath value, or -1 before V is in the world. The game's own question
-// (PlayerDevelopmentSystem.GetLifePath), the one Cyberbane asks for its head start.
+// The clock every MADMAX deadline and pace is kept on: game time, less the time Cyberbane's clocks stood still for the
+// story, a scene or V down. Convoys and events keep Cyberbane's own game time, since Cyberbane runs them.
+public func MMRoadNow(game: GameInstance) -> Float {
+  let clock = MMClockBook.Get(game);
+  return MMGameSeconds(game) - (IsDefined(clock) ? clock.Held() : 0.0);
+}
+
+// V's lifepath as the game's gamedataLifePath value, or -1 before V is in the world.
 public func MMLifePath(game: GameInstance) -> Int32 {
   let player = GetPlayer(game);
   let c = GameInstance.GetScriptableSystemsContainer(game);
@@ -66,6 +63,22 @@ public func MMLifePath(game: GameInstance) -> Int32 {
     return -1;
   }
   return EnumInt(pds.GetLifePath(player));
+}
+
+// The titles MADMAX gives, through Cyberbane's Titles page. Without Cyberbane's API level 3 there are none.
+public class MMTitlesBase extends IScriptable {
+  public func Register(game: GameInstance) -> Void {}
+  public func Check(game: GameInstance) -> Void {}
+}
+
+// Lives as long as the game does, across loads: what has to be handed to Cyberbane once a launch.
+public class MMLaunch extends ScriptableService {
+  public let titlesGiven: Bool;
+
+  public static func Get() -> ref<MMLaunch> {
+    let c = GameInstance.GetScriptableServiceContainer();
+    return IsDefined(c) ? c.GetService(n"CyberbaneMadmax.MMLaunch") as MMLaunch : null;
+  }
 }
 
 public class MMTickCallback extends DelayCallback {
@@ -80,16 +93,17 @@ public class MMTickCallback extends DelayCallback {
   }
 }
 
-// The session: settings, the core, and a tick every couple of seconds while V is in the world.
-//
-// The tick only keeps books and asks Cyberbane for things; Cyberbane decides whether and when anything happens in the world
-// (its gates, its room, its tick). So the tick has no world-state gate of its own beyond V being there.
+// The session: settings, the core, and a tick every couple of seconds while V is in the world. The tick only keeps books
+// and asks Cyberbane for things; Cyberbane decides whether anything happens in the world.
 public class MMSystem extends ScriptableSystem {
   private let m_core: ref<MMCoreBase>;
   private let m_settings: ref<MMSettings>;
   private let m_generation: Int32;
   private let m_playerCb: Uint32;
   private let m_started: Bool;
+  // The road clock's last look: when, and whether Cyberbane's clocks were held then.
+  private let m_clockAt: Float;
+  private let m_clockWasHeld: Bool;
 
   public static func Get(game: GameInstance) -> ref<MMSystem> {
     let c = GameInstance.GetScriptableSystemsContainer(game);
@@ -128,7 +142,7 @@ public class MMSystem extends ScriptableSystem {
     this.m_playerCb = 0u;
   }
 
-  // V can be attached more than once in a session (a scene's replacer, Johnny); the session starts once.
+  // V can be attached more than once in a session (a replacer, Johnny); the session starts once.
   private func OnMMPlayerAttached(player: ref<GameObject>) -> Void {
     if this.m_started {
       return;
@@ -161,9 +175,22 @@ public class MMSystem extends ScriptableSystem {
       return;
     }
     let game = this.GetGameInstance();
+    this.ClockTick(game);
     if this.Settings().enabled && IsDefined(GetPlayer(game)) {
       this.m_core.Tick(game);
     }
     this.ScheduleTick();
+  }
+
+  // Game time that passed while Cyberbane's clocks stood still, held on either side of it, comes off the road clock.
+  private func ClockTick(game: GameInstance) -> Void {
+    let now = MMGameSeconds(game);
+    let held = MMClockHeld(game);
+    let clock = MMClockBook.Get(game);
+    if this.m_clockAt > 0.0 && now > this.m_clockAt && (held || this.m_clockWasHeld) && IsDefined(clock) {
+      clock.AddHeld(now - this.m_clockAt);
+    }
+    this.m_clockAt = now;
+    this.m_clockWasHeld = held;
   }
 }

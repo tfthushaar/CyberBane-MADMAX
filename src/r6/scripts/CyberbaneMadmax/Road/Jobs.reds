@@ -1,16 +1,8 @@
 module CyberbaneMadmax
 
-// The road's jobs (nomad.md 7 and 8), on Cyberbane's extension API level 2 (module Cyberbane.Api2, Cyberbane 2.7.5).
-//
-// One job at a time, offered by text while V is out in the Badlands: a corporate convoy to stop, a camp under raid, a
-// downed AV, a nomad haul to ride with, a raffen to hunt. Accepting is a promise (the Nomad Code); how it ends moves V's
-// standing with whoever offered it, and a broken promise reaches every nation. Everything in the world (cars, people,
-// pins, loot) is asked of Cyberbane, which places it out of V's sight, keeps it under its 18-spawn ceiling and removes it
-// the safe way; nothing here touches an NPC or a vehicle itself.
-//
-// Clocks run on Cyberbane's settled tick (CBListener.OnTick), never inside a game event. A question's answer arrives on the
-// same tick (2.7.5). The job's book is saved; Cyberbane's registries are not, so after a load a job that had not started
-// yet is asked for again and one under way ends as lost, nobody's fault.
+// The road's work: one job at a time, offered by text while V is out in the Badlands.
+// Saying yes is a promise kept, failed or broken under the Nomad Code. Everything in the world is asked of Cyberbane
+// (API level 2), and the clocks run on its settled tick, never inside a game event.
 
 @if(ModuleExists("Cyberbane.Api2"))
 public class MMJobListener extends CBListener {
@@ -34,6 +26,14 @@ public class MMJobListener extends CBListener {
     let j = this.jobs;
     if IsDefined(j) {
       j.NoteRival(game, rivalId, kind);
+    }
+  }
+
+  // API level 3. On an older Cyberbane nothing calls it.
+  public func OnSignal(game: GameInstance, name: CName, faction: CName, value: Int32) -> Void {
+    let j = this.jobs;
+    if IsDefined(j) {
+      j.NoteSignal(game, name, faction, value);
     }
   }
 }
@@ -62,10 +62,6 @@ public class MMHubActions extends CBHubActionListener {
   }
 }
 
-// Tokens for questions by text: a job's own serial, a downed AV's black box, and a nation's Share.
-public func MMTokenBox() -> Int32 = 900000
-public func MMTokenShare() -> Int32 = 910000
-
 @if(ModuleExists("Cyberbane.Api2"))
 public class MMJobs extends MMJobsBase {
   private let m_listener: ref<MMJobListener>;
@@ -73,30 +69,56 @@ public class MMJobs extends MMJobsBase {
   private let m_actions: ref<MMHubActions>;
   private let m_camp: ref<MMCampHandler>;
   private let m_star: ref<MMStarHandler>;
+  private let m_ransom: ref<MMRansomHandler>;
+  private let m_fields: ref<MMFieldsHandler>;
+  private let m_caravans: ref<MMCaravans>;
+  private let m_titles: ref<MMTitlesBase>;
   private let m_card: ref<CBHubCardSpec>;
   private let m_ticks: Int32;
-  // This session's part of the current job: whether its world part was asked for, and the handles Cyberbane gave.
+  // This session's part of the current job: whether its world part was asked for, and Cyberbane's handles.
   private let m_started: Bool;
   private let m_convoy: Int32;
   private let m_ambush: Int32;
+  private let m_scav: Int32;
   private let m_pin: Int32;
   private let m_nearTicks: Int32;
-  // A broken convoy's loot, waiting for V to be near enough for Cyberbane to lay it.
+  private let m_awayTicks: Int32;
+  // A broken convoy's loot, waiting until V is near enough for Cyberbane to lay it.
   private let m_lootAt: Vector4;
   private let m_lootTier: Int32;
   private let m_lootTries: Int32;
-  // The tick V last put a Wraith down, to tell V's kill of a hunted raffen from somebody else's.
+  // The tick V last put a Wraith down, to tell V's kill of a hunted raffen from anybody else's.
   private let m_wraithTick: Int32;
-  // An event's start as Cyberbane set it (on the quarter hour), handed back by a handler's Announce.
+  // An event's start as Cyberbane set it, handed back by a handler's Announce.
   public let eventFrom: Float;
-  // The black box question: the corporation whose AV it was, while it waits for V's answer.
   private let m_boxCorp: Int32;
   private let m_boxOpen: Bool;
   private let m_whyAt: Float;
+  // What the Corpo Expansion has said this session (Corpo/*): each corporation's file tier, which of them has V on an
+  // Internship, whether its meeting is on, and whether the next black box goes cheap with MetaCorp. A load starts it again.
+  private let m_corpoTier: array<Int32>;
+  private let m_internWith: array<CName>;
+  private let m_corpoMeeting: Bool;
+  private let m_boxCold: Bool;
+  // A corporation's whistleblower the Corpo Expansion says needs out of the city (Corpo/Exodus), n"" for none.
+  private let m_exodusCorp: CName;
+  // Kinship already told to the Corpo Expansion this session, and whether it has said anything about Internships yet.
+  private let m_kinSaid: Bool;
+  private let m_internKnown: Bool;
+  // A hunted raffen died and Cyberbane may still say it was V (SlainByV, API level 3): the Rival, until the next tick.
+  private let m_slainWait: Int32;
 
-  // ---- The session ----------------------------------------------------------------------------------------------
+  // ---- The session ------------------------------------------------------------------------------------------
 
   public func Start(game: GameInstance) -> Void {
+    ArrayClear(this.m_corpoTier);
+    ArrayClear(this.m_internWith);
+    this.m_corpoMeeting = false;
+    this.m_boxCold = false;
+    this.m_slainWait = 0;
+    this.m_exodusCorp = n"";
+    this.m_kinSaid = false;
+    this.m_internKnown = false;
     if !IsDefined(this.m_listener) {
       this.m_listener = new MMJobListener();
       this.m_listener.jobs = this;
@@ -108,22 +130,33 @@ public class MMJobs extends MMJobsBase {
       this.m_camp.jobs = this;
       this.m_star = new MMStarHandler();
       this.m_star.jobs = this;
+      this.m_ransom = new MMRansomHandler();
+      this.m_ransom.jobs = this;
+      this.m_fields = new MMFieldsHandler();
+      this.m_fields.jobs = this;
+      this.m_titles = MMMakeTitles();
+      this.m_caravans = new MMCaravans();
+      this.m_caravans.jobs = this;
     }
     CyberbaneAPI.RegisterListener(game, this.m_listener);
     CyberbaneAPI.RegisterEventKind(game, MMEventCamp(), this.m_camp, n"CyberbaneMadmax-Event-Camp");
     CyberbaneAPI.RegisterEventKind(game, MMEventStar(), this.m_star, n"CyberbaneMadmax-Event-Star");
+    CyberbaneAPI.RegisterEventKind(game, MMEventRansom(), this.m_ransom, n"CyberbaneMadmax-Event-Ransom");
+    CyberbaneAPI.RegisterEventKind(game, MMEventFields(), this.m_fields, n"CyberbaneMadmax-Event-Fields");
+    this.m_titles.Register(game);
     this.MakeCard(game);
-    MMLog.Info("The road's jobs are on (Cyberbane API level 2).");
+    MMLog.Info("The road's work is on.");
   }
 
   public func Stop(game: GameInstance) -> Void {
     this.ReleaseWorld(game);
+    this.m_caravans.Release(game);
     CyberbaneAPI.UnregisterListener(game, this.m_listener);
   }
 
-  // Start over: anything of the job in the world goes; the book is cleared by the core.
   public func Reset(game: GameInstance) -> Void {
     this.ReleaseWorld(game);
+    this.m_caravans.Release(game);
     this.m_boxOpen = false;
   }
 
@@ -139,8 +172,19 @@ public class MMJobs extends MMJobsBase {
       return;
     }
     this.m_ticks += 1;
-    CyberbaneAPI.SetEventKindOn(game, MMEventCamp(), s.enabled && s.jobs && s.jobCamps);
-    CyberbaneAPI.SetEventKindOn(game, MMEventStar(), s.enabled && s.jobs && s.jobStars);
+    // A raffen's death Cyberbane never said was V's.
+    if this.m_slainWait > 0 {
+      let rival = this.m_slainWait;
+      this.m_slainWait = 0;
+      if book.Kind() == MMJobHunt() && book.Rival() == rival {
+        this.HuntNotYou(game, book, rival);
+      }
+    }
+    let on = s.enabled && s.jobs;
+    CyberbaneAPI.SetEventKindOn(game, MMEventCamp(), on && s.jobCamps);
+    CyberbaneAPI.SetEventKindOn(game, MMEventStar(), on && s.jobStars);
+    CyberbaneAPI.SetEventKindOn(game, MMEventRansom(), on && s.ransoms);
+    CyberbaneAPI.SetEventKindOn(game, MMEventFields(), on && s.jobFields);
     this.LootTick(game);
     if !s.enabled || !CyberbaneAPI.IsEnabled() {
       return;
@@ -150,15 +194,24 @@ public class MMJobs extends MMJobsBase {
     } else {
       this.Run(game, book);
     }
+    this.m_caravans.Tick(game, s, this.m_convoy > 0, this.m_ticks);
     if s.share && this.m_ticks % 15 == 7 {
       this.SharesTick(game, book);
     }
     if this.m_ticks % 5 == 0 {
       this.RefreshCard(game, book);
+      this.BakkerTick(game);
+    }
+    if this.m_ticks % 15 == 9 {
+      this.ColdTick(game);
+      this.KinTick(game, s);
+    }
+    if this.m_ticks % 30 == 17 {
+      this.m_titles.Check(game);
     }
   }
 
-  // ---- Who is where, and who stands where with V ----------------------------------------------------------------
+  // ---- Who is where, and who stands where with V --------------------------------------------------------------
 
   private func InBadlands(game: GameInstance) -> Bool {
     return Equals(CyberbaneAPI.CurrentDistrict(game), n"Badlands");
@@ -168,7 +221,7 @@ public class MMJobs extends MMJobsBase {
     return MMBandOf(CyberbaneAPI.GetStanding(game, MMNationAt(nation)));
   }
 
-  // A nation at this band or better, picked at random among those that are; -1 for none.
+  // A nation at this band or better, at random among those that are; -1 for none.
   private func NationAtLeast(game: GameInstance, band: Int32) -> Int32 {
     let fit: array<Int32>;
     let i = 0;
@@ -186,14 +239,27 @@ public class MMJobs extends MMJobsBase {
     return CyberbaneAPI.FactionOn(n"Aldecaldos") && CyberbaneAPI.GetStanding(game, n"Aldecaldos") > -20.0;
   }
 
-  // Every faction a job puts people of in the world must be switched on under Cyberbane's Factions, or Cyberbane refuses
-  // them (RequestGroup, RequestConvoy) and the job could only fail. Asked before a job is offered, never after.
+  // A job only puts people in the world whose faction is switched on, or Cyberbane refuses them and it could only fail.
   private func WraithsOn() -> Bool {
     return CyberbaneAPI.FactionOn(n"Wraiths");
   }
 
+  // Biotechnica's id when the Corpo Expansion has registered it; a label otherwise.
+  private func CorpFaction(corp: Int32) -> CName {
+    if corp == MMCorpBiotechnica() {
+      return this.Registered(n"Biotechnica") ? n"Biotechnica" : n"";
+    }
+    return MMCorpFaction(corp);
+  }
+
+  // Whether somebody has registered a faction: Cyberbane says so on level 3; before that a registered faction has a name.
+  public func Registered(id: CName) -> Bool {
+    let known = MMFactionKnown(id);
+    return known >= 0 ? known == 1 : StrLen(CyberbaneAPI.FactionName(id)) > 0;
+  }
+
   private func CorpOn(corp: Int32) -> Bool {
-    let f = MMCorpFaction(corp);
+    let f = this.CorpFaction(corp);
     return !IsNameValid(f) || CyberbaneAPI.FactionOn(f);
   }
 
@@ -211,13 +277,22 @@ public class MMJobs extends MMJobsBase {
     return IsDefined(player) ? player.GetWorldPosition() : new Vector4(0.0, 0.0, 0.0, 1.0);
   }
 
-  // ---- Offering a job ---------------------------------------------------------------------------------------------
+  // ---- Offering a job -------------------------------------------------------------------------------------------
 
   private func MaybeOffer(game: GameInstance, book: ref<MMJobBook>, s: ref<MMSettings>) -> Void {
     if !s.jobs || !this.InBadlands(game) {
       return;
     }
-    let now = MMGameSeconds(game);
+    // The Corpo Expansion's meeting is on out here, or V works for a corporation: no road work.
+    if this.m_corpoMeeting {
+      this.Why(game, "the Corpo Expansion's meeting is on in the Badlands");
+      return;
+    }
+    if this.AnyInternship() {
+      this.Why(game, "V is on a corporation's Internship (the cold shoulder)");
+      return;
+    }
+    let now = MMRoadNow(game);
     if book.NextAt() <= 0.0 {
       book.SetNextAt(now + MMConfig.JobFirstDelay());
       return;
@@ -226,35 +301,69 @@ public class MMJobs extends MMJobsBase {
       return;
     }
     let early = CyberbaneAPI.BeforeYoureKnownHolds(game);
+    let storm = s.storms && MMInSandstorm(game);
+    let clan = MMClanBook.Get(game);
+    // Somebody else's event holds Cyberbane's one slot: only work that needs no event is offered.
+    let slot = !MMEventSlotBusy(game);
     let kinds: array<Int32>;
-    if s.jobConvoys {
+    if s.jobConvoys && !this.m_caravans.Out() {
       ArrayPush(kinds, MMJobConvoy());
       ArrayPush(kinds, MMJobConvoy());
       ArrayPush(kinds, MMJobConvoy());
     }
-    if s.jobCamps && this.AldecaldosWelcome(game) && this.WraithsOn() {
+    if slot && s.jobCamps && this.AldecaldosWelcome(game) && this.WraithsOn() {
       ArrayPush(kinds, MMJobCamp());
-      if !s.nightRaids || this.IsNight(game) {
+      if !s.nightRaids || this.IsNight(game) || storm {
         ArrayPush(kinds, MMJobCamp());
         ArrayPush(kinds, MMJobCamp());
       }
     }
-    if s.jobStars && !early && this.WraithsOn() && this.Band(game, MMNationIndex(n"MetaCorp")) >= MMBandKnown() {
+    if slot && s.jobStars && !early && this.WraithsOn() && this.Band(game, MMNationIndex(n"MetaCorp")) >= MMBandKnown() {
       ArrayPush(kinds, MMJobStar());
       ArrayPush(kinds, MMJobStar());
     }
-    if s.jobHauls && !early && this.Band(game, MMNationIndex(n"Jodes")) >= MMBandKnown() {
+    if s.jobHauls && !early && !this.m_caravans.Out() && this.Band(game, MMNationIndex(n"Jodes")) >= MMBandKnown() {
       ArrayPush(kinds, MMJobHaul());
       ArrayPush(kinds, MMJobHaul());
+    }
+    if storm && s.jobHauls && !early && !this.m_caravans.Out() && this.NationAtLeast(game, MMBandKnown()) >= 0 {
+      ArrayPush(kinds, MMJobStorm());
+      ArrayPush(kinds, MMJobStorm());
+      ArrayPush(kinds, MMJobStorm());
     }
     if s.jobHunts && this.AldecaldosWelcome(game) && this.WraithsOn() && this.HuntTarget(game) > 0 {
       ArrayPush(kinds, MMJobHunt());
       ArrayPush(kinds, MMJobHunt());
     }
+    if slot && s.ransoms && this.AldecaldosWelcome(game) && this.WraithsOn() {
+      ArrayPush(kinds, MMJobRansom());
+      // The raffen come back sooner for somebody who pays.
+      if IsDefined(clan) && clan.RansomsPaid() > 0 {
+        ArrayPush(kinds, MMJobRansom());
+      }
+    }
+    if slot && s.jobFields && !early && this.Band(game, MMNationIndex(n"Thelas")) >= MMBandKnown() {
+      ArrayPush(kinds, MMJobFields());
+      ArrayPush(kinds, MMJobFields());
+    }
+    if s.jobBorder && !early && !this.m_caravans.Out() && this.CorpOn(MMCorpMilitech())
+       && this.Band(game, MMNationIndex(n"Jodes")) >= MMBandKnown() {
+      ArrayPush(kinds, MMJobBorder());
+      ArrayPush(kinds, MMJobBorder());
+    }
+    // Somebody the Corpo Expansion says needs out comes first; without it, now and then a family in trouble.
+    if s.jobExodus && !this.m_caravans.Out() && this.AldecaldosWelcome(game)
+       && (IsNameValid(this.m_exodusCorp) || (!early && RandF() < MMConfig.ExodusChance())) {
+      ArrayPush(kinds, MMJobExodus());
+      if IsNameValid(this.m_exodusCorp) {
+        ArrayPush(kinds, MMJobExodus());
+        ArrayPush(kinds, MMJobExodus());
+        ArrayPush(kinds, MMJobExodus());
+      }
+    }
     // Each kind tried once, in a random order weighted by how often it is listed.
     while ArraySize(kinds) > 0 {
-      let k = RandRange(0, ArraySize(kinds));
-      let kind = kinds[k];
+      let kind = kinds[RandRange(0, ArraySize(kinds))];
       if this.Offer(game, book, kind) {
         return;
       }
@@ -274,25 +383,29 @@ public class MMJobs extends MMJobsBase {
     if kind == MMJobConvoy() { return this.OfferConvoy(game, book); }
     if kind == MMJobCamp() { return this.OfferCamp(game, book); }
     if kind == MMJobStar() { return this.OfferStar(game, book); }
-    if kind == MMJobHaul() { return this.OfferHaul(game, book); }
+    if kind == MMJobHaul() || kind == MMJobStorm() { return this.OfferHaul(game, book, kind); }
     if kind == MMJobHunt() { return this.OfferHunt(game, book); }
+    if kind == MMJobRansom() { return this.OfferRansom(game, book); }
+    if kind == MMJobFields() { return this.OfferFields(game, book); }
+    if kind == MMJobBorder() { return this.OfferBorder(game, book); }
+    if kind == MMJobExodus() { return this.OfferExodus(game, book); }
     return false;
   }
 
-  // A route: a start V can reach by the time it sets off, and an end well beyond it. Fast-travel points of the Badlands,
-  // where somebody can stand (CyberbaneAPI.FindPlaces).
-  private func PickRoute(game: GameInstance, out start: Vector4, out startName: String, out end: Vector4, out endName: String) -> Bool {
+  // A start V can reach by the time it sets off, and an end well beyond it, among the Badlands' fast-travel points.
+  public func PickRoute(game: GameInstance, out start: Vector4, out startName: String, out end: Vector4, out endName: String) -> Bool {
     let positions: array<Vector4>;
     let names: array<String>;
-    let n = CyberbaneAPI.FindPlaces(game, n"Badlands", 100.0, MMConfig.PlacesMax(), positions, names);
-    if n < 2 {
+    CyberbaneAPI.FindPlaces(game, n"Badlands", 100.0, MMConfig.PlacesMax(), positions, names);
+    let count = Min(ArraySize(positions), ArraySize(names));
+    if count < 2 {
       return false;
     }
     let v = this.VPos(game);
     let best = -1;
     let bestGap = 100000.0;
     let i = 0;
-    while i < Min(ArraySize(positions), ArraySize(names)) {
+    while i < count {
       let d = Vector4.Distance(v, positions[i]);
       if d >= MMConfig.RouteStartMin() && d <= MMConfig.RouteStartMax() && AbsF(d - 500.0) < bestGap {
         best = i;
@@ -306,7 +419,7 @@ public class MMJobs extends MMJobsBase {
     let far = -1;
     let farD = 0.0;
     let j = 0;
-    while j < Min(ArraySize(positions), ArraySize(names)) {
+    while j < count {
       let d = Vector4.Distance(positions[best], positions[j]);
       if j != best && d >= MMConfig.RouteEndMin() && d > farD {
         far = j;
@@ -327,8 +440,8 @@ public class MMJobs extends MMJobsBase {
   private func PickPlace(game: GameInstance, minD: Float, maxD: Float, out at: Vector4, out name: String) -> Bool {
     let positions: array<Vector4>;
     let names: array<String>;
-    let n = CyberbaneAPI.FindPlaces(game, n"Badlands", minD, maxD, positions, names);
-    let count = Min(n, Min(ArraySize(positions), ArraySize(names)));
+    CyberbaneAPI.FindPlaces(game, n"Badlands", minD, maxD, positions, names);
+    let count = Min(ArraySize(positions), ArraySize(names));
     if count <= 0 {
       return false;
     }
@@ -338,10 +451,44 @@ public class MMJobs extends MMJobsBase {
     return true;
   }
 
+  // Places in one of the game's districts inside the Badlands, between two distances from V. Cyberbane's own list when it
+  // has one; otherwise, while V is in that district, the places close by (up to nearMax), since the game files the
+  // Badlands' fast-travel points under its two halves rather than the districts inside them.
+  private func PlacesIn(game: GameInstance, placeId: CName, minD: Float, maxD: Float, nearMax: Float,
+                        out positions: array<Vector4>, out names: array<String>) -> Int32 {
+    if MMFindPlacesIn(game, placeId, minD, maxD, positions, names) <= 0 && Equals(MMPlaceId(game), placeId) {
+      CyberbaneAPI.FindPlaces(game, n"Badlands", minD, nearMax, positions, names);
+    }
+    return Min(ArraySize(positions), ArraySize(names));
+  }
+
+  // An event in Cyberbane's one slot, with its own window where Cyberbane offers that.
+  private func StartEv(game: GameInstance, kind: CName, side: CName, at: Vector4, lead: Float, sender: CName,
+                       window: Float) -> Bool {
+    let set = MMStartEventFor(game, kind, side, at, lead, sender, window);
+    if set >= 0 {
+      return set == 1;
+    }
+    return CyberbaneAPI.StartEventFrom(game, kind, side, at, lead, sender);
+  }
+
+  // How long an event stays open once its time comes: its own window on level 3, Cyberbane's usual one before.
+  private func EventWindow(kind: Int32) -> Float {
+    if !MMLevel3() {
+      return 5400.0;
+    }
+    if kind == MMJobCamp() { return MMConfig.CampWindow(); }
+    if kind == MMJobRansom() { return MMConfig.RansomWindow(); }
+    if kind == MMJobFields() { return MMConfig.FieldsWindow(); }
+    return MMConfig.StarWindow();
+  }
+
   private func OfferConvoy(game: GameInstance, book: ref<MMJobBook>) -> Bool {
     let early = CyberbaneAPI.BeforeYoureKnownHolds(game);
     let corps: array<Int32>;
-    ArrayPush(corps, MMCorpBiotechnica());
+    if this.CorpOn(MMCorpBiotechnica()) {
+      ArrayPush(corps, MMCorpBiotechnica());
+    }
     if !early && this.NationAtLeast(game, MMBandKnown()) >= 0 {
       if this.CorpOn(MMCorpMilitech()) {
         ArrayPush(corps, MMCorpMilitech());
@@ -353,14 +500,17 @@ public class MMJobs extends MMJobsBase {
     if !early && this.CorpOn(MMCorpKangTao()) && this.NationAtLeast(game, MMBandTrusted()) >= 0 {
       ArrayPush(corps, MMCorpKangTao());
     }
+    if ArraySize(corps) == 0 {
+      return false;
+    }
     let corp = corps[RandRange(0, ArraySize(corps))];
     let need = MMCorpBandNeeded(corp);
-    let offerer = MMOffererDust();
+    let offerer = MMOffererRelay();
     let nation = this.NationAtLeast(game, Max(need, MMBandKnown()));
     if nation >= 0 && (need > MMBandStranger() || RandF() < 0.5) {
       offerer = MMOffererOfNation(nation);
     }
-    if need > MMBandStranger() && offerer == MMOffererDust() {
+    if need > MMBandStranger() && offerer == MMOffererRelay() {
       return false;
     }
     let start: Vector4;
@@ -370,11 +520,11 @@ public class MMJobs extends MMJobsBase {
     if !this.PickRoute(game, start, startName, end, endName) {
       return false;
     }
-    let now = MMGameSeconds(game);
-    let from = now + MMConfig.ConvoyLeadSeconds();
-    book.Begin(MMJobConvoy(), offerer, now, from, from + MMConfig.ConvoyWindowSeconds());
+    let from = MMGameSeconds(game) + MMConfig.ConvoyLeadSeconds();
+    book.Begin(MMJobConvoy(), offerer, MMRoadNow(game), from, from + MMConfig.ConvoyWindowSeconds());
     book.SetCorp(corp);
-    book.SetHeavy(nation >= 0 && this.Band(game, nation) >= MMBandTrusted());
+    // Heavier with a nation that trusts V, or when the corporation has V's file at tier 3 or above (Corpo/Tier).
+    book.SetHeavy((nation >= 0 && this.Band(game, nation) >= MMBandTrusted()) || this.CorpoTier(corp) >= 3);
     book.AddPoint(start);
     book.AddPoint(end);
     this.MaybeBid(game, book);
@@ -384,7 +534,8 @@ public class MMJobs extends MMJobsBase {
     return true;
   }
 
-  private func OfferHaul(game: GameInstance, book: ref<MMJobBook>) -> Bool {
+  // A long haul for the Jodes, or a Storm Run through a sandstorm for whichever nation needs it.
+  private func OfferHaul(game: GameInstance, book: ref<MMJobBook>, kind: Int32) -> Bool {
     let start: Vector4;
     let end: Vector4;
     let startName: String;
@@ -392,36 +543,132 @@ public class MMJobs extends MMJobsBase {
     if !CyberbaneAPI.FactionOn(n"Aldecaldos") || !this.PickRoute(game, start, startName, end, endName) {
       return false;
     }
-    let now = MMGameSeconds(game);
-    let from = now + MMConfig.ConvoyLeadSeconds();
-    book.Begin(MMJobHaul(), MMOffererOfNation(MMNationIndex(n"Jodes")), now, from, from + MMConfig.ConvoyWindowSeconds());
+    let nation = kind == MMJobStorm() ? this.NationAtLeast(game, MMBandKnown()) : MMNationIndex(n"Jodes");
+    if nation < 0 {
+      return false;
+    }
+    let from = MMGameSeconds(game) + MMConfig.ConvoyLeadSeconds();
+    book.Begin(kind, MMOffererOfNation(nation), MMRoadNow(game), from, from + MMConfig.ConvoyWindowSeconds());
     book.AddPoint(start);
     book.AddPoint(end);
-    let text = MMTf(n"CyberbaneMadmax-Offer-Haul", [startName, CyberbaneAPI.ClockWord(from), endName]);
-    this.Ask(game, book, text, n"CyberbaneMadmax-Answer-Ride", n"CyberbaneMadmax-Answer-Out");
-    MMLog.Info("Offered a haul to ride with.");
+    let key = kind == MMJobStorm() ? n"CyberbaneMadmax-Offer-Storm" : n"CyberbaneMadmax-Offer-Haul";
+    this.Ask(game, book, MMTf(key, [startName, CyberbaneAPI.ClockWord(from), endName]), n"CyberbaneMadmax-Answer-Ride",
+             n"CyberbaneMadmax-Answer-Out");
+    MMLog.Info(s"Offered a haul to ride with (kind \(kind)).");
     return true;
   }
 
-  // A camp raid and a downed AV are events in Cyberbane's one slot (its pin, its clock, its holds). The event is the
-  // world's: it goes ahead whether V says yes or not, and only a yes is a promise.
+  // The Jodes' run past the SoCal crossing: get their truck there, past the Militech company cars on the last stretch.
+  // The border guards are the law, and nobody is set against them.
+  private func OfferBorder(game: GameInstance, book: ref<MMJobBook>) -> Bool {
+    let ends: array<Vector4>;
+    let endNames: array<String>;
+    let n = this.PlacesIn(game, MMConfig.BorderPlace(), 0.0, MMConfig.PlacesMax(), MMConfig.BorderEndMax(), ends, endNames);
+    if n <= 0 || !CyberbaneAPI.FactionOn(n"Aldecaldos") {
+      return false;
+    }
+    let k = RandRange(0, n);
+    let end = ends[k];
+    let starts: array<Vector4>;
+    let startNames: array<String>;
+    CyberbaneAPI.FindPlaces(game, n"Badlands", MMConfig.RouteStartMin(), MMConfig.RouteStartMax(), starts, startNames);
+    let count = Min(ArraySize(starts), ArraySize(startNames));
+    let best = -1;
+    let i = 0;
+    while i < count {
+      if Vector4.Distance(starts[i], end) >= MMConfig.BorderRouteMin() && (best < 0 || RandF() < 0.5) {
+        best = i;
+      }
+      i += 1;
+    }
+    if best < 0 {
+      return false;
+    }
+    let jodes = MMNationIndex(n"Jodes");
+    let from = MMGameSeconds(game) + MMConfig.ConvoyLeadSeconds();
+    book.Begin(MMJobBorder(), MMOffererOfNation(jodes), MMRoadNow(game), from, from + MMConfig.ConvoyWindowSeconds());
+    book.SetCorp(MMCorpMilitech());
+    book.AddPoint(starts[best]);
+    book.AddPoint(end);
+    this.Ask(game, book, MMTf(n"CyberbaneMadmax-Offer-Border", [startNames[best], CyberbaneAPI.ClockWord(from), endNames[k]]),
+             n"CyberbaneMadmax-Answer-Ride", n"CyberbaneMadmax-Answer-Out");
+    MMLog.Info("Offered a border run.");
+    return true;
+  }
+
+  // Somebody needs out of Night City: the Aldecaldos take them in at a camp far out, and V rides with the truck. Asked by
+  // the Corpo Expansion for a whistleblower V spared; otherwise a family in trouble with Militech.
+  private func OfferExodus(game: GameInstance, book: ref<MMJobBook>) -> Bool {
+    let start: Vector4;
+    let end: Vector4;
+    let startName: String;
+    let endName: String;
+    let corp = MMPursuerCorp(this.m_exodusCorp);
+    if !this.CorpOn(corp) {
+      corp = MMCorpMilitech();
+    }
+    if !this.CorpOn(corp) || !CyberbaneAPI.FactionOn(n"Aldecaldos") || !this.PickRoute(game, start, startName, end, endName) {
+      return false;
+    }
+    let from = MMGameSeconds(game) + MMConfig.ConvoyLeadSeconds();
+    book.Begin(MMJobExodus(), MMOffererAldecaldos(), MMRoadNow(game), from, from + MMConfig.ConvoyWindowSeconds());
+    book.SetCorp(corp);
+    book.AddPoint(start);
+    book.AddPoint(end);
+    let text = IsNameValid(this.m_exodusCorp)
+      ? MMTf(n"CyberbaneMadmax-Offer-ExodusCorpo", [MMT(MMCorpNameKey(corp)), startName, CyberbaneAPI.ClockWord(from), endName])
+      : MMTf(n"CyberbaneMadmax-Offer-Exodus", [startName, CyberbaneAPI.ClockWord(from), endName]);
+    this.m_exodusCorp = n"";
+    this.Ask(game, book, text, n"CyberbaneMadmax-Answer-Ride", n"CyberbaneMadmax-Answer-Out");
+    MMLog.Info(s"Offered an Exodus haul (pursued by corp \(corp)).");
+    return true;
+  }
+
+  // Biotechnica's field crew working the flats, with its hired guns: Thelas want it broken up.
+  private func OfferFields(game: GameInstance, book: ref<MMJobBook>) -> Bool {
+    let places: array<Vector4>;
+    let names: array<String>;
+    let n = this.PlacesIn(game, MMConfig.FieldsPlace(), MMConfig.FieldsPlaceMin(), MMConfig.StarPlaceMax(), MMConfig.FieldsPlaceMax(),
+                          places, names);
+    if n <= 0 {
+      return false;
+    }
+    let k = RandRange(0, n);
+    let thelas = MMNationIndex(n"Thelas");
+    let window = this.EventWindow(MMJobFields());
+    this.eventFrom = 0.0;
+    if !this.StartEv(game, MMEventFields(), n"Thelas", places[k], MMConfig.FieldsLeadSeconds(), MMNationSender(thelas), window) {
+      return false;
+    }
+    let from = this.eventFrom > 0.0 ? this.eventFrom : MMGameSeconds(game) + MMConfig.FieldsLeadSeconds();
+    book.Begin(MMJobFields(), MMOffererOfNation(thelas), MMRoadNow(game), from, from + window);
+    book.SetCorp(MMCorpBiotechnica());
+    book.AddPoint(places[k]);
+    this.m_started = true;
+    this.Ask(game, book, MMTf(n"CyberbaneMadmax-Offer-Fields", [names[k], CyberbaneAPI.ClockWord(from)]),
+             n"CyberbaneMadmax-Answer-In", n"CyberbaneMadmax-Answer-Out");
+    MMLog.Info("Offered Biotechnica's field crew.");
+    return true;
+  }
+
+  // Events in Cyberbane's one slot go ahead whether V says yes or not; only a yes is a promise.
   private func OfferCamp(game: GameInstance, book: ref<MMJobBook>) -> Bool {
     let at: Vector4;
     let name: String;
     if !this.PickPlace(game, MMConfig.CampPlaceMin(), MMConfig.CampPlaceMax(), at, name) {
       return false;
     }
-    let now = MMGameSeconds(game);
     this.eventFrom = 0.0;
-    if !CyberbaneAPI.StartEventFrom(game, MMEventCamp(), n"Aldecaldos", at, MMConfig.CampLeadSeconds(), MMAldecaldosSender()) {
+    let window = this.EventWindow(MMJobCamp());
+    if !this.StartEv(game, MMEventCamp(), n"Aldecaldos", at, MMConfig.CampLeadSeconds(), MMAldecaldosSender(), window) {
       return false;
     }
-    let from = this.eventFrom > 0.0 ? this.eventFrom : now + MMConfig.CampLeadSeconds();
-    book.Begin(MMJobCamp(), MMOffererAldecaldos(), now, from, from + 5400.0);
+    let from = this.eventFrom > 0.0 ? this.eventFrom : MMGameSeconds(game) + MMConfig.CampLeadSeconds();
+    book.Begin(MMJobCamp(), MMOffererAldecaldos(), MMRoadNow(game), from, from + window);
     book.AddPoint(at);
     this.m_started = true;
-    let text = MMTf(n"CyberbaneMadmax-Offer-Camp", [name, CyberbaneAPI.ClockWord(from)]);
-    this.Ask(game, book, text, n"CyberbaneMadmax-Answer-Coming", n"CyberbaneMadmax-Answer-Cant");
+    this.Ask(game, book, MMTf(n"CyberbaneMadmax-Offer-Camp", [name, CyberbaneAPI.ClockWord(from)]),
+             n"CyberbaneMadmax-Answer-Coming", n"CyberbaneMadmax-Answer-Cant");
     MMLog.Info("Offered a camp to defend.");
     return true;
   }
@@ -432,28 +679,62 @@ public class MMJobs extends MMJobsBase {
     if !this.PickPlace(game, MMConfig.StarPlaceMin(), MMConfig.StarPlaceMax(), at, name) {
       return false;
     }
-    // The recovery team's corporation: switched on under Factions, or the box is had from the raffen alone.
+    // The recovery team's corporation, switched on under Factions, or the box is had from the raffen alone.
     let corp = RandF() < 0.6 ? MMCorpMilitech() : MMCorpArasaka();
     if !this.CorpOn(corp) {
       corp = corp == MMCorpMilitech() ? MMCorpArasaka() : MMCorpMilitech();
     }
     this.m_star.corp = corp;
     this.m_star.hired = RandF() < MMConfig.StarHiredChance();
-    let now = MMGameSeconds(game);
     this.eventFrom = 0.0;
     let meta = MMNationIndex(n"MetaCorp");
-    if !CyberbaneAPI.StartEventFrom(game, MMEventStar(), n"MetaCorp", at, MMConfig.StarLeadSeconds(), MMNationSender(meta)) {
+    let window = this.EventWindow(MMJobStar());
+    if !this.StartEv(game, MMEventStar(), n"MetaCorp", at, MMConfig.StarLeadSeconds(), MMNationSender(meta), window) {
       return false;
     }
-    let from = this.eventFrom > 0.0 ? this.eventFrom : now + MMConfig.StarLeadSeconds();
-    book.Begin(MMJobStar(), MMOffererOfNation(meta), now, from, from + 5400.0);
+    let from = this.eventFrom > 0.0 ? this.eventFrom : MMGameSeconds(game) + MMConfig.StarLeadSeconds();
+    book.Begin(MMJobStar(), MMOffererOfNation(meta), MMRoadNow(game), from, from + window);
     book.SetCorp(corp);
     book.AddPoint(at);
     this.m_started = true;
     this.MaybeBid(game, book);
-    let text = MMTf(n"CyberbaneMadmax-Offer-Star", [MMT(MMCorpNameKey(corp)), name, CyberbaneAPI.ClockWord(from)]);
-    this.Ask(game, book, text, n"CyberbaneMadmax-Answer-In", n"CyberbaneMadmax-Answer-Out");
+    this.Ask(game, book, MMTf(n"CyberbaneMadmax-Offer-Star", [MMT(MMCorpNameKey(corp)), name, CyberbaneAPI.ClockWord(from)]),
+             n"CyberbaneMadmax-Answer-In", n"CyberbaneMadmax-Answer-Out");
     MMLog.Info("Offered a downed AV.");
+    return true;
+  }
+
+  // The raffen took somebody from a camp. Pay through the relay, go and get them back, or leave it to the clan.
+  private func OfferRansom(game: GameInstance, book: ref<MMJobBook>) -> Bool {
+    let at: Vector4;
+    let name: String;
+    if !this.PickPlace(game, MMConfig.RansomPlaceMin(), MMConfig.RansomPlaceMax(), at, name) {
+      return false;
+    }
+    this.m_ransom.paid = false;
+    this.eventFrom = 0.0;
+    let window = this.EventWindow(MMJobRansom());
+    if !this.StartEv(game, MMEventRansom(), n"Wraiths", at, MMConfig.RansomLeadSeconds(), MMAldecaldosSender(), window) {
+      return false;
+    }
+    let from = this.eventFrom > 0.0 ? this.eventFrom : MMGameSeconds(game) + MMConfig.RansomLeadSeconds();
+    book.Begin(MMJobRansom(), MMOffererAldecaldos(), MMRoadNow(game), from, from + window);
+    book.AddPoint(at);
+    this.m_started = true;
+    let options: array<String>;
+    ArrayPush(options, MMT(n"CyberbaneMadmax-Answer-PayRansom"));
+    ArrayPush(options, MMT(n"CyberbaneMadmax-Answer-Rescue"));
+    ArrayPush(options, MMT(n"CyberbaneMadmax-Answer-NotMine"));
+    let text = MMTf(n"CyberbaneMadmax-Offer-Ransom", [name, IntToString(MMConfig.RansomPrice()), CyberbaneAPI.ClockWord(from)]);
+    if CyberbaneAPI.AskPriced(game, MMAldecaldosSender(), text, options, MMConfig.RansomPrice(), book.Serial(), this.m_answers) {
+      book.SetState(MMJobOffered());
+    } else {
+      if this.S(game).texts {
+        CyberbaneAPI.SendAside(game, MMAldecaldosSender(), text);
+      }
+      this.Accept(game, book, false);
+    }
+    MMLog.Info("Offered a ransom.");
     return true;
   }
 
@@ -479,7 +760,7 @@ public class MMJobs extends MMJobsBase {
     if id <= 0 {
       return false;
     }
-    let now = MMGameSeconds(game);
+    let now = MMRoadNow(game);
     book.Begin(MMJobHunt(), MMOffererAldecaldos(), now, now, now + MMConfig.HuntDays() * MMConfig.SecondsPerDay());
     book.SetRival(id);
     let text = MMTf(n"CyberbaneMadmax-Offer-Hunt", [CyberbaneAPI.RivalName(game, id), MMT(MMCrimeKey(MMCrimeOf(id)))]);
@@ -488,7 +769,21 @@ public class MMJobs extends MMJobsBase {
     return true;
   }
 
-  // Two Bids (nomad.md 8.9): another nation wanted the same job. Taking it cools them, never below neutral.
+  // After a stopped convoy: hold the wreck for the nation until its truck comes.
+  private func MaybeClaim(game: GameInstance, offerer: Int32, at: Vector4) -> Void {
+    let book = MMJobBook.Get(game);
+    let s = this.S(game);
+    if !IsDefined(book) || !s.claims || MMOffererNation(offerer) < 0 || RandF() >= MMConfig.ClaimChance() {
+      return;
+    }
+    let now = MMRoadNow(game);
+    book.Begin(MMJobClaim(), offerer, now, now, now + MMConfig.ClaimSeconds());
+    book.AddPoint(at);
+    this.Ask(game, book, MMT(n"CyberbaneMadmax-Offer-Claim"), n"CyberbaneMadmax-Answer-Hold", n"CyberbaneMadmax-Answer-CantStay");
+    MMLog.Info("Offered a salvage claim.");
+  }
+
+  // Another nation wanted the same job. Taking it cools them, never below neutral.
   private func MaybeBid(game: GameInstance, book: ref<MMJobBook>) -> Void {
     let offerer = MMOffererNation(book.Offerer());
     if offerer < 0 || RandF() >= MMConfig.BidChance() {
@@ -512,8 +807,8 @@ public class MMJobs extends MMJobsBase {
     }
   }
 
-  // The offer as a question; on a phone that cannot ask (messages not on the phone), the offer is sent as it is and the
-  // job goes ahead with no promise made, since nobody said yes.
+  // The offer as a question. Where the phone can't ask, the offer goes out as a plain text and the job goes ahead with
+  // no promise made, since nobody said yes.
   private func Ask(game: GameInstance, book: ref<MMJobBook>, text: String, yes: CName, no: CName) -> Void {
     let options: array<String>;
     ArrayPush(options, MMT(yes));
@@ -529,7 +824,7 @@ public class MMJobs extends MMJobsBase {
     this.Accept(game, book, false);
   }
 
-  // ---- Answers ----------------------------------------------------------------------------------------------------
+  // ---- Answers ---------------------------------------------------------------------------------------------
 
   public func OnAnswer(game: GameInstance, token: Int32, choice: Int32, paid: Bool) -> Void {
     let book = MMJobBook.Get(game);
@@ -541,15 +836,23 @@ public class MMJobs extends MMJobsBase {
       this.BoxAnswered(game, choice);
       return;
     }
+    if token == MMTokenKin() {
+      this.KinAnswered(game, choice);
+      return;
+    }
     if !IsDefined(book) || token != book.Serial() || book.State() != MMJobOffered() {
       return;   // an old question, for a job already over
+    }
+    if book.Kind() == MMJobRansom() {
+      this.RansomAnswered(game, book, choice, paid);
+      return;
     }
     if choice == 0 {
       this.Accept(game, book, true);
       return;
     }
     // No. An event goes ahead without V's promise; anything else is simply not taken.
-    if book.Kind() == MMJobCamp() || book.Kind() == MMJobStar() {
+    if MMJobIsEvent(book.Kind()) {
       book.SetState(MMJobAccepted());
       book.SetPromised(false);
       return;
@@ -557,23 +860,43 @@ public class MMJobs extends MMJobsBase {
     this.Finish(game, book, MMEndDeclined());
   }
 
+  private func RansomAnswered(game: GameInstance, book: ref<MMJobBook>, choice: Int32, paid: Bool) -> Void {
+    if choice == 0 {
+      if !paid {
+        return;   // V couldn't pay; the question stays open
+      }
+      // Paid: the raffen let them go, and nobody is placed at the hold-out.
+      this.m_ransom.paid = true;
+      book.SetState(MMJobAccepted());
+      book.SetPromised(true);
+      let clan = MMClanBook.Get(game);
+      if IsDefined(clan) {
+        clan.AddRansomPaid();
+      }
+      this.Finish(game, book, MMEndKept());
+      MMEndEvent(game, MMEventRansom());   // nobody is held there now, so the slot is free for the next event
+      return;
+    }
+    book.SetState(MMJobAccepted());
+    book.SetPromised(choice == 1);
+  }
+
   private func Accept(game: GameInstance, book: ref<MMJobBook>, promised: Bool) -> Void {
     book.SetState(MMJobAccepted());
     book.SetPromised(promised);
-    if book.Kind() == MMJobConvoy() || book.Kind() == MMJobHaul() {
+    if book.Kind() == MMJobConvoy() || MMJobIsHaul(book.Kind()) {
       this.StartConvoy(game, book);
     }
     MMLog.Info(s"Job \(book.Serial()) taken on (promised: \(promised)).");
   }
 
-  // ---- Running the job ---------------------------------------------------------------------------------------------
+  // ---- Running the job --------------------------------------------------------------------------------------
 
   private func Run(game: GameInstance, book: ref<MMJobBook>) -> Void {
-    let now = MMGameSeconds(game);
     let kind = book.Kind();
     // A question nobody answered: an event goes ahead unpromised, anything else is withdrawn.
-    if book.State() == MMJobOffered() && now - book.OfferedAt() > MMConfig.JobAnswerWait() {
-      if kind == MMJobCamp() || kind == MMJobStar() {
+    if book.State() == MMJobOffered() && MMRoadNow(game) - book.OfferedAt() > MMConfig.JobAnswerWait() {
+      if MMJobIsEvent(kind) {
         book.SetState(MMJobAccepted());
         book.SetPromised(false);
       } else {
@@ -581,18 +904,22 @@ public class MMJobs extends MMJobsBase {
         return;
       }
     }
-    if kind == MMJobConvoy() || kind == MMJobHaul() {
+    if kind == MMJobConvoy() || MMJobIsHaul(kind) {
       if book.State() == MMJobAccepted() {
-        this.RunConvoy(game, book, now);
+        this.RunConvoy(game, book, MMGameSeconds(game));
       }
       return;
     }
-    if kind == MMJobCamp() || kind == MMJobStar() {
-      this.RunEvent(game, book, now);
+    if MMJobIsEvent(kind) {
+      this.RunEvent(game, book, MMGameSeconds(game));
       return;
     }
     if kind == MMJobHunt() {
-      this.RunHunt(game, book, now);
+      this.RunHunt(game, book, MMRoadNow(game));
+      return;
+    }
+    if kind == MMJobClaim() {
+      this.RunClaim(game, book, MMRoadNow(game));
     }
   }
 
@@ -601,19 +928,23 @@ public class MMJobs extends MMJobsBase {
       this.Finish(game, book, MMEndLost());
       return;
     }
-    let haul = book.Kind() == MMJobHaul();
+    let haul = MMJobIsHaul(book.Kind());
     let corp = book.Corp();
-    let now = MMGameSeconds(game);
     let route: array<Vector4>;
     ArrayPush(route, book.Point(0));
     ArrayPush(route, book.Point(1));
     let spec = new CBConvoySpec();
-    spec.faction = haul ? n"Aldecaldos" : MMCorpFaction(corp);
-    spec.vehicles = haul ? MMNomadHaul() : MMConvoyVehicles(corp, book.Heavy());
+    spec.faction = haul ? n"Aldecaldos" : this.CorpFaction(corp);
+    if haul {
+      let escort = MMConvoyFriendly(spec) && RandF() < MMConfig.HaulEscortChance();
+      spec.vehicles = MMNomadHaul(escort);
+    } else {
+      spec.vehicles = MMConvoyVehicles(corp, book.Heavy());
+    }
     spec.crew = haul ? MMAldecaldoCrew() : MMConvoyCrew(corp);
     spec.route = route;
-    spec.startsIn = MaxF(book.From() - now, 0.0);
-    spec.speed = MMConfig.ConvoySpeed();
+    spec.startsIn = MaxF(book.From() - MMGameSeconds(game), 0.0);
+    spec.speed = this.S(game).storms && MMInSandstorm(game) ? MMConfig.StormConvoySpeed() : MMConfig.ConvoySpeed();
     spec.hostile = !haul;
     spec.rams = !haul && (corp == MMCorpMilitech() || corp == MMCorpKangTao());
     spec.leadFlees = !haul && (corp == MMCorpBiotechnica() || corp == MMCorpArasaka());
@@ -630,9 +961,9 @@ public class MMJobs extends MMJobsBase {
   }
 
   private func RunConvoy(game: GameInstance, book: ref<MMJobBook>, now: Float) -> Void {
-    let haul = book.Kind() == MMJobHaul();
+    let haul = MMJobIsHaul(book.Kind());
     if !this.m_started {
-      // After a load: Cyberbane's convoy is gone. Not yet set off, ask again; under way, the road moved on.
+      // After a load Cyberbane's convoy is gone: not set off yet, ask again; under way, the road moved on.
       if now < book.From() {
         this.StartConvoy(game, book);
       } else {
@@ -656,8 +987,8 @@ public class MMJobs extends MMJobsBase {
         if near && state >= CBConvoyDriving() {
           this.m_nearTicks += 1;
         }
-        if this.m_ambush == 0 && near && state == CBConvoyDriving() && this.WraithsOn() {
-          this.Ambush(game, book, where);
+        if this.m_ambush == 0 && near && state == CBConvoyDriving() {
+          this.HaulAmbush(game, book, where, h);
         }
       }
       if now > book.Until() {
@@ -670,8 +1001,11 @@ public class MMJobs extends MMJobsBase {
       if haul {
         this.Finish(game, book, MMEndFailed());
       } else {
+        let offerer = book.Offerer();
+        this.ConvoyBrokenWord(game, book.Corp());
         this.QueueLoot(where, MMCorpLootTier(book.Corp()));
         this.Finish(game, book, MMEndKept());
+        this.MaybeClaim(game, offerer, where);
       }
       return;
     }
@@ -687,47 +1021,73 @@ public class MMJobs extends MMJobsBase {
       this.Finish(game, book, haul ? (book.Promised() ? MMEndBroken() : MMEndLost()) : MMEndFailed());
       return;
     }
-    // Released, or a handle Cyberbane no longer knows.
-    this.Finish(game, book, MMEndLost());
+    this.Finish(game, book, MMEndLost());   // released, or a handle Cyberbane no longer knows
   }
 
-  // The raffen hit the haul: a warband placed ahead of the truck, set against its people.
-  private func Ambush(game: GameInstance, book: ref<MMJobBook>, where: Vector4) -> Void {
+  // Who hits a truck V rides with: the raffen on a haul or a Storm Run; the corporation's people on somebody's way out;
+  // Militech's company cars on the last stretch to the border, never the border guards.
+  private func HaulAmbush(game: GameInstance, book: ref<MMJobBook>, where: Vector4, convoy: Int32) -> Void {
+    let kind = book.Kind();
     let end = book.Point(1);
-    let dx = end.X - where.X;
-    let dy = end.Y - where.Y;
+    if kind == MMJobBorder() {
+      if Vector4.Distance(where, end) <= MMConfig.BorderAmbushNear() && this.CorpOn(MMCorpMilitech()) {
+        this.m_ambush = this.AmbushAhead(game, where, end, MMConfig.BorderInterceptors(), convoy, n"Militech",
+                                         MMConvoyCrew(MMCorpMilitech()));
+      }
+      return;
+    }
+    if kind == MMJobExodus() {
+      let corp = book.Corp();
+      this.m_ambush = this.CorpOn(corp)
+        ? this.AmbushAhead(game, where, end, MMConfig.ExodusPursuers(), convoy, MMCorpFaction(corp), MMConvoyCrew(corp))
+        : -1;
+      return;
+    }
+    this.m_ambush = this.WraithsOn()
+      ? this.AmbushAhead(game, where, end, MMConfig.HaulAmbushers(), convoy, n"Wraiths", MMWraithCrew())
+      : -1;
+  }
+
+  // People placed ahead of a convoy on its road, set against its people. The handle, or -1 when none came.
+  public func AmbushAhead(game: GameInstance, where: Vector4, toward: Vector4, count: Int32, convoy: Int32, faction: CName,
+                          records: array<TweakDBID>) -> Int32 {
+    let dx = toward.X - where.X;
+    let dy = toward.Y - where.Y;
     let len = SqrtF(dx * dx + dy * dy);
     let ahead = len > 1.0 ? new Vector4(where.X + dx / len * 120.0, where.Y + dy / len * 120.0, where.Z, 1.0) : where;
     let spec = new CBSpawnSpec();
-    spec.faction = n"Wraiths";
-    spec.records = MMWraithCrew();
-    spec.count = MMConfig.HaulAmbushers();
+    spec.faction = faction;
+    spec.records = records;
+    spec.count = count;
     spec.place = CBApiPlaceAt();
     spec.at = ahead;
     spec.onVsSide = false;
     spec.grade = CBApiGradeCrew();
-    this.m_ambush = CyberbaneAPI.RequestGroup(game, spec);
-    if this.m_ambush > 0 {
-      CyberbaneAPI.SetGroupConvoyHostile(game, this.m_ambush, this.m_convoy);
-      MMLog.Info("The raffen hit the haul.");
-    } else {
-      this.m_ambush = -1;   // tried; no second try this run
+    let handle = CyberbaneAPI.RequestGroup(game, spec);
+    if handle <= 0 {
+      return -1;
     }
+    CyberbaneAPI.SetGroupConvoyHostile(game, handle, convoy);
+    MMLog.Info(s"\(NameToString(faction)) hit a nomad convoy.");
+    return handle;
   }
 
   private func RunEvent(game: GameInstance, book: ref<MMJobBook>, now: Float) -> Void {
     if this.m_started {
       return;   // its handler says how it ends (EventEnded)
     }
-    // After a load: Cyberbane's event is gone. Still to come, ask for it again; otherwise the road moved on.
+    // After a load Cyberbane's event is gone: still to come, ask for it again; otherwise the road moved on.
     let kind = book.Kind();
     if now < book.From() && book.PointCount() > 0 {
-      let evKind = kind == MMJobCamp() ? MMEventCamp() : MMEventStar();
-      let sender = kind == MMJobCamp() ? MMAldecaldosSender() : MMNationSender(MMNationIndex(n"MetaCorp"));
+      let sender = MMAldecaldosSender();
       if kind == MMJobStar() {
+        sender = MMNationSender(MMNationIndex(n"MetaCorp"));
         this.m_star.corp = book.Corp();
       }
-      if CyberbaneAPI.StartEventFrom(game, evKind, n"", book.Point(0), book.From() - now, sender) {
+      if kind == MMJobFields() {
+        sender = MMNationSender(MMNationIndex(n"Thelas"));
+      }
+      if this.StartEv(game, MMEventOfJob(kind), n"", book.Point(0), book.From() - now, sender, book.Until() - book.From()) {
         this.m_started = true;
         return;
       }
@@ -744,7 +1104,55 @@ public class MMJobs extends MMJobsBase {
       return;
     }
     if !CyberbaneAPI.RivalAlive(game, book.Rival()) && this.m_ticks % 15 == 3 {
-      this.Finish(game, book, MMEndLost());   // gone without a death we heard: forgotten, or before MADMAX listened
+      this.Finish(game, book, MMEndLost());   // gone without a death MADMAX heard
+    }
+  }
+
+  // Holding a wreck: V stays near it until the nation's truck comes. The raffen come for it a third of the way in.
+  private func RunClaim(game: GameInstance, book: ref<MMJobBook>, now: Float) -> Void {
+    if book.State() != MMJobAccepted() || book.PointCount() == 0 {
+      return;
+    }
+    let at = book.Point(0);
+    if !this.m_started {
+      this.m_started = true;
+      this.m_awayTicks = 0;
+      this.m_scav = 0;
+      this.m_pin = CyberbaneAPI.PinPlace(game, n"CyberbaneMadmax-Pin-Claim", at, 0.0);
+    }
+    if Vector4.Distance(this.VPos(game), at) > MMConfig.ClaimReach() {
+      this.m_awayTicks += 1;
+      if this.m_awayTicks >= MMConfig.ClaimAwayTicks() {
+        this.Finish(game, book, book.Promised() ? MMEndBroken() : MMEndLost());
+        return;
+      }
+    } else {
+      this.m_awayTicks = 0;
+    }
+    if this.m_scav == 0 && now >= book.From() + MMConfig.ClaimSeconds() / 3.0 && this.WraithsOn() {
+      let spec = new CBSpawnSpec();
+      spec.faction = n"Wraiths";
+      spec.records = MMWraithCrew();
+      spec.count = MMConfig.ClaimScavengers();
+      spec.place = CBApiPlaceAt();
+      spec.at = new Vector4(at.X + 40.0, at.Y - 30.0, at.Z, 1.0);
+      spec.onVsSide = false;
+      spec.grade = CBApiGradeCrew();
+      this.m_scav = CyberbaneAPI.RequestGroup(game, spec);
+      if this.m_scav <= 0 {
+        this.m_scav = -1;
+      }
+    }
+    if now >= book.Until() {
+      let scavLeft = this.m_scav > 0 ? CyberbaneAPI.GroupAlive(game, this.m_scav) : 0;
+      if scavLeft == 0 {
+        CyberbaneAPI.DropLoot(game, at, MMConfig.ClaimLootTier());
+        this.Finish(game, book, MMEndKept());
+        return;
+      }
+      if now >= book.Until() + 1800.0 {
+        this.Finish(game, book, MMEndFailed());
+      }
     }
   }
 
@@ -752,28 +1160,51 @@ public class MMJobs extends MMJobsBase {
     this.m_wraithTick = this.m_ticks;
   }
 
-  // A hunted raffen died. V's kill is the one heard within a tick or two of it (Cyberbane says a Rival died, not whose
-  // hand did it); anybody else's, and the job is over with nobody paid.
+  // A hunted raffen died. Cyberbane on API level 3 says when it was V (SlainByV); before that, V's kill is the one heard
+  // within a tick or two of it. Anybody else's, and the job is over with nobody paid.
   public func NoteRival(game: GameInstance, rivalId: Int32, kind: CName) -> Void {
     let book = MMJobBook.Get(game);
-    if !IsDefined(book) || book.Kind() != MMJobHunt() || book.Rival() != rivalId || !Equals(kind, n"Slain") {
+    let slain = Equals(kind, n"Slain");
+    let byV = Equals(kind, n"SlainByV");
+    if byV && Equals(CyberbaneAPI.RivalFaction(game, rivalId), n"Wraiths") {
+      let clan = MMClanBook.Get(game);
+      if IsDefined(clan) {
+        clan.AddRaffenEnded();
+      }
+    }
+    if !IsDefined(book) || book.Kind() != MMJobHunt() || book.Rival() != rivalId || !(slain || byV) {
+      return;
+    }
+    // Cyberbane on API level 3 says so when it was V's hand: no guessing then.
+    if byV {
+      this.m_slainWait = 0;
+      this.Finish(game, book, book.State() == MMJobAccepted() ? MMEndKept() : MMEndLost());
       return;
     }
     if book.State() != MMJobAccepted() {
-      this.Finish(game, book, MMEndLost());   // died before V answered: nobody's promise, nobody's pay
+      this.Finish(game, book, MMEndLost());
+      return;
+    }
+    if CyberbaneAPI.ApiLevel() >= 3 {
+      this.m_slainWait = rivalId;   // SlainByV comes straight after when it was V
       return;
     }
     if this.m_ticks - this.m_wraithTick <= MMConfig.HuntCreditTicks() {
       this.Finish(game, book, MMEndKept());
-    } else {
-      if this.S(game).texts {
-        CyberbaneAPI.SendAside(game, MMAldecaldosSender(), MMTf(n"CyberbaneMadmax-Hunt-NotYou", [CyberbaneAPI.RivalName(game, rivalId)]));
-      }
-      this.Finish(game, book, MMEndLost());
+      return;
     }
+    this.HuntNotYou(game, book, rivalId);
   }
 
-  // A handler's event is over (Road/Events.reds). `placed` false: V never came. `done`: the camp held, the box was taken.
+  // Somebody else got the raffen V was hunting: nobody is paid.
+  private func HuntNotYou(game: GameInstance, book: ref<MMJobBook>, rivalId: Int32) -> Void {
+    if this.S(game).texts {
+      CyberbaneAPI.SendAside(game, MMAldecaldosSender(), MMTf(n"CyberbaneMadmax-Hunt-NotYou", [CyberbaneAPI.RivalName(game, rivalId)]));
+    }
+    this.Finish(game, book, MMEndLost());
+  }
+
+  // A handler's event is over. `placed` false: V never came. `done`: held, taken or brought back.
   public func EventEnded(game: GameInstance, kind: Int32, placed: Bool, done: Bool) -> Void {
     let book = MMJobBook.Get(game);
     if !IsDefined(book) || book.Kind() != kind {
@@ -794,7 +1225,7 @@ public class MMJobs extends MMJobsBase {
     this.Finish(game, book, book.Promised() ? MMEndBroken() : MMEndLost());
   }
 
-  // ---- How it ends: the Nomad Code ----------------------------------------------------------------------------------
+  // ---- How it ends: the Nomad Code --------------------------------------------------------------------------
 
   private func Finish(game: GameInstance, book: ref<MMJobBook>, end: Int32) -> Void {
     let kind = book.Kind();
@@ -804,7 +1235,6 @@ public class MMJobs extends MMJobsBase {
     let code = MMCodeBook.Get(game);
     let s = this.S(game);
     let sender = MMOffererSender(offerer);
-    let now = MMGameSeconds(game);
     let promised = book.Promised();
     if end == MMEndKept() {
       if promised && IsDefined(code) {
@@ -818,6 +1248,7 @@ public class MMJobs extends MMJobsBase {
       if s.texts {
         CyberbaneAPI.SendAside(game, sender, this.EndLine(kind, end));
       }
+      this.BakkerKept(game);
     }
     if end == MMEndFailed() {
       if promised && IsDefined(code) {
@@ -845,25 +1276,29 @@ public class MMJobs extends MMJobsBase {
     MMLog.Info(s"Job \(book.Serial()) (kind \(kind)) ended: \(end), promised \(promised).");
     this.ReleaseWorld(game);
     let gap = end == MMEndDeclined() ? MMConfig.JobDeclinedGap() : MMConfig.JobGapSeconds();
-    book.SetNextAt(now + gap / MaxF(s.jobOften, 0.25));
+    book.SetNextAt(MMRoadNow(game) + gap / MaxF(s.jobOften, 0.25));
     book.End();
   }
 
-  // What a kept job brings beyond its standing.
   private func KeptExtras(game: GameInstance, book: ref<MMJobBook>, nation: Int32) -> Void {
     let kind = book.Kind();
     let code = MMCodeBook.Get(game);
-    let now = MMGameSeconds(game);
     if kind == MMJobConvoy() && nation >= 0 && IsDefined(code) && this.S(game).share {
-      code.AddOwed(nation, RoundF(Cast<Float>(MMCorpCargoValue(book.Corp())) * MMConfig.ShareFraction()), now);
+      code.AddOwed(nation, RoundF(Cast<Float>(MMCorpCargoValue(book.Corp())) * MMConfig.ShareFraction()), MMRoadNow(game));
     }
     if kind == MMJobCamp() {
       this.AllNations(game, MMConfig.CampHeldNations());
       CyberbaneAPI.DropLoot(game, book.Point(0), 2);   // something from the camp's stores
     }
-    if kind == MMJobHaul() {
-      MMPay(game, MMConfig.HaulPay());
+    if MMJobIsHaul(kind) {
+      MMPay(game, this.HaulPayOf(kind));
       CyberbaneAPI.AdjustStanding(game, n"Aldecaldos", 2.0, n"");   // the drivers were Aldecaldos
+    }
+    if kind == MMJobBorder() {
+      MMEmit(game, n"Madmax/BorderRun", n"Militech", 1);
+    }
+    if kind == MMJobFields() {
+      this.FieldsBroken(game, book);
     }
     if kind == MMJobHunt() {
       let id = book.Rival();
@@ -872,15 +1307,33 @@ public class MMJobs extends MMJobsBase {
       MMPay(game, bounty);
       this.AllNations(game, MMConfig.HuntKeptNations());
     }
-    // Two Bids: the nation passed over cools, never below neutral.
     let bidder = book.Bidder() - 1;
     if bidder >= 0 && bidder < MMNationCount() {
-      let standing = CyberbaneAPI.GetStanding(game, MMNationAt(bidder));
-      let cool = MinF(MMConfig.BidderCool(), MaxF(standing, 0.0));
+      let cool = MinF(MMConfig.BidderCool(), MaxF(CyberbaneAPI.GetStanding(game, MMNationAt(bidder)), 0.0));
       if cool > 0.0 {
         CyberbaneAPI.AdjustStanding(game, MMNationAt(bidder), -cool, n"CyberbaneMadmax-History-PassedOver");
       }
     }
+  }
+
+  private func HaulPayOf(kind: Int32) -> Int32 {
+    if kind == MMJobStorm() { return MMConfig.StormRunPay(); }
+    if kind == MMJobBorder() { return MMConfig.BorderRunPay(); }
+    if kind == MMJobExodus() { return MMConfig.ExodusPay(); }
+    return MMConfig.HaulPay();
+  }
+
+  // Biotechnica's field crew broken up: the crew's stores on the ground, Biotechnica cools once somebody registered it,
+  // Petrochem warms the same way, and the Corpo Expansion hears how big a job it was, in tens of acres.
+  private func FieldsBroken(game: GameInstance, book: ref<MMJobBook>) -> Void {
+    CyberbaneAPI.DropLoot(game, book.Point(0), MMConfig.FieldsLootTier());
+    if this.Registered(n"Biotechnica") {
+      CyberbaneAPI.AdjustStanding(game, n"Biotechnica", MMConfig.FieldsStanding(), n"CyberbaneMadmax-History-Fields");
+    }
+    if this.Registered(n"Petrochem") {
+      CyberbaneAPI.AdjustStanding(game, n"Petrochem", MMConfig.FieldsPetrochem(), n"CyberbaneMadmax-History-FieldsPetrochem");
+    }
+    MMEmit(game, n"Madmax/FieldsBurned", n"Biotechnica", RandRange(3, 9));
   }
 
   private func AllNations(game: GameInstance, delta: Float) -> Void {
@@ -891,7 +1344,7 @@ public class MMJobs extends MMJobsBase {
     }
   }
 
-  // A broken promise reaches every nation but the one it was made to (that one was charged in full).
+  // A broken promise reaches every nation but the one it was made to, which was charged in full.
   private func WordReachesNations(game: GameInstance, except: Int32, delta: Float) -> Void {
     let i = 0;
     while i < MMNationCount() {
@@ -907,20 +1360,25 @@ public class MMJobs extends MMJobsBase {
       if kind == MMJobConvoy() { return MMT(n"CyberbaneMadmax-End-ConvoyKept"); }
       if kind == MMJobCamp() { return MMT(n"CyberbaneMadmax-End-CampKept"); }
       if kind == MMJobStar() { return MMT(n"CyberbaneMadmax-End-StarKept"); }
-      if kind == MMJobHaul() { return MMT(n"CyberbaneMadmax-End-HaulKept"); }
+      if kind == MMJobBorder() { return MMT(n"CyberbaneMadmax-End-BorderKept"); }
+      if kind == MMJobExodus() { return MMT(n"CyberbaneMadmax-End-ExodusKept"); }
+      if kind == MMJobFields() { return MMT(n"CyberbaneMadmax-End-FieldsKept"); }
+      if MMJobIsHaul(kind) { return MMT(n"CyberbaneMadmax-End-HaulKept"); }
+      if kind == MMJobClaim() { return MMT(n"CyberbaneMadmax-End-ClaimKept"); }
+      if kind == MMJobRansom() { return MMT(n"CyberbaneMadmax-End-RansomKept"); }
       return MMT(n"CyberbaneMadmax-End-HuntKept");
     }
     if end == MMEndFailed() {
       if kind == MMJobCamp() { return MMT(n"CyberbaneMadmax-End-CampFailed"); }
+      if kind == MMJobRansom() { return MMT(n"CyberbaneMadmax-End-RansomFailed"); }
       return MMT(n"CyberbaneMadmax-End-Failed");
     }
     if kind == MMJobCamp() { return MMT(n"CyberbaneMadmax-End-CampBroken"); }
     return MMT(n"CyberbaneMadmax-End-Broken");
   }
 
-  // Anything of the job still in the world, the safe way, and the pin. A convoy that has ended is left to Cyberbane, which
-  // takes it off the road once V is well away, so the truck V just stopped does not vanish the moment V looks away;
-  // only one still running (a job timed out, a Start over) is released here.
+  // Anything of the job still in the world, the safe way, and the pin. A convoy that has ended is left to Cyberbane,
+  // which takes it off the road once V is away, so a truck V just stopped doesn't vanish the moment V looks away.
   private func ReleaseWorld(game: GameInstance) -> Void {
     if this.m_convoy > 0 && CyberbaneAPI.ConvoyOutcome(game, this.m_convoy) == CBConvoyOutcomeRunning() {
       CyberbaneAPI.ReleaseConvoy(game, this.m_convoy);
@@ -928,17 +1386,22 @@ public class MMJobs extends MMJobsBase {
     if this.m_ambush > 0 {
       CyberbaneAPI.ReleaseGroup(game, this.m_ambush);
     }
+    if this.m_scav > 0 {
+      CyberbaneAPI.ReleaseGroup(game, this.m_scav);
+    }
     if this.m_pin > 0 {
       CyberbaneAPI.Unpin(game, this.m_pin);
     }
     this.m_convoy = 0;
     this.m_ambush = 0;
+    this.m_scav = 0;
     this.m_pin = 0;
     this.m_started = false;
     this.m_nearTicks = 0;
+    this.m_awayTicks = 0;
   }
 
-  // ---- Loot from a broken convoy --------------------------------------------------------------------------------
+  // ---- Loot from a broken convoy ----------------------------------------------------------------------------
 
   private func QueueLoot(at: Vector4, tier: Int32) -> Void {
     this.m_lootAt = at;
@@ -946,7 +1409,6 @@ public class MMJobs extends MMJobsBase {
     this.m_lootTries = MMConfig.LootRetryTicks();
   }
 
-  // Cyberbane lays it only near V, in a settled world; until then it waits.
   private func LootTick(game: GameInstance) -> Void {
     if this.m_lootTries <= 0 {
       return;
@@ -958,7 +1420,7 @@ public class MMJobs extends MMJobsBase {
     }
   }
 
-  // ---- The black box (nomad.md 8.4) ---------------------------------------------------------------------------------
+  // ---- The black box ------------------------------------------------------------------------------------------
 
   private func AskBox(game: GameInstance, corp: Int32) -> Void {
     let options: array<String>;
@@ -976,16 +1438,22 @@ public class MMJobs extends MMJobsBase {
     }
     this.m_boxOpen = false;
     let meta = n"MetaCorp";
+    // Madmax/BlackBox: 1 sold to a rival (MetaCorp), 2 back to the corporation, 3 to the clans.
+    let corpId = MMCorpSignalId(this.m_boxCorp);
     if choice == 0 {
-      CyberbaneAPI.AdjustStanding(game, meta, MMConfig.BoxChosen(), n"CyberbaneMadmax-History-BoxMeta");
+      let gain = this.m_boxCold ? MMConfig.BoxChosen() * MMConfig.BoxColdShare() : MMConfig.BoxChosen();
+      this.m_boxCold = false;
+      CyberbaneAPI.AdjustStanding(game, meta, gain, n"CyberbaneMadmax-History-BoxMeta");
+      MMEmit(game, n"Madmax/BlackBox", corpId, 1);
       return;
     }
+    MMEmit(game, n"Madmax/BlackBox", corpId, choice == 1 ? 3 : 2);
     // Passing MetaCorp over cools them, never below neutral.
     let cool = MinF(-MMConfig.BoxPassedOver(), MaxF(CyberbaneAPI.GetStanding(game, meta), 0.0));
     if choice == 1 {
       CyberbaneAPI.AdjustStanding(game, n"Aldecaldos", MMConfig.BoxChosen(), n"CyberbaneMadmax-History-BoxAldecaldos");
     } else {
-      let corp = MMCorpFaction(this.m_boxCorp);
+      let corp = this.CorpFaction(this.m_boxCorp);
       if IsNameValid(corp) {
         CyberbaneAPI.AdjustStanding(game, corp, MMConfig.BoxChosen(), n"CyberbaneMadmax-History-BoxCorp");
       }
@@ -995,15 +1463,15 @@ public class MMJobs extends MMJobsBase {
     }
   }
 
-  // ---- The Share (nomad.md 7.2) ----------------------------------------------------------------------------------
+  // ---- The Share --------------------------------------------------------------------------------------------
 
-  // Once in a while: ask a nation's Share of V, and count it a broken promise once when it goes unpaid too long.
+  // Ask a nation's Share once in a while, and count it a broken promise once when it goes unpaid too long.
   private func SharesTick(game: GameInstance, book: ref<MMJobBook>) -> Void {
     let code = MMCodeBook.Get(game);
     if !IsDefined(code) {
       return;
     }
-    let now = MMGameSeconds(game);
+    let now = MMRoadNow(game);
     let i = 0;
     while i < MMNationCount() {
       let owed = code.Owed(i);
@@ -1047,7 +1515,7 @@ public class MMJobs extends MMJobsBase {
     }
   }
 
-  // From the Hub: every Share at once, if V has the eddies (the way to pay without the phone).
+  // From the Hub: every Share at once, if V has the eddies.
   public func PayShares(game: GameInstance) -> Void {
     let code = MMCodeBook.Get(game);
     if !IsDefined(code) {
@@ -1058,7 +1526,7 @@ public class MMJobs extends MMJobsBase {
       return;
     }
     if !MMTake(game, total) {
-      CyberbaneAPI.SendAside(game, MMDustSender(), MMTf(n"CyberbaneMadmax-Share-Short", [IntToString(total)]));
+      CyberbaneAPI.SendAside(game, MMRelaySender(), MMTf(n"CyberbaneMadmax-Share-Short", [IntToString(total)]));
       return;
     }
     let i = 0;
@@ -1070,13 +1538,34 @@ public class MMJobs extends MMJobsBase {
     }
   }
 
-  // ---- The Road's card on the Hub (Gangs page) ----------------------------------------------------------------------
+  // ---- A Nomad V's old clan -----------------------------------------------------------------------------
+
+  // The second word comes after V's first kept job, the third once a nation trusts V. Only for a Nomad, whose thread
+  // began with the head start.
+  private func BakkerKept(game: GameInstance) -> Void {
+    let clan = MMClanBook.Get(game);
+    if IsDefined(clan) && clan.BakkerStep() == 1 && this.S(game).texts
+       && CyberbaneAPI.SendAside(game, MMBakkerSender(), MMT(n"CyberbaneMadmax-Bakker-1")) {
+      clan.SetBakkerStep(2);
+    }
+  }
+
+  private func BakkerTick(game: GameInstance) -> Void {
+    let clan = MMClanBook.Get(game);
+    if IsDefined(clan) && clan.BakkerStep() == 2 && this.S(game).texts && this.NationAtLeast(game, MMBandTrusted()) >= 0
+       && CyberbaneAPI.SendAside(game, MMBakkerSender(), MMT(n"CyberbaneMadmax-Bakker-2")) {
+      clan.SetBakkerStep(3);
+    }
+  }
+
+  // ---- The Road's card on the Hub's Gangs page ------------------------------------------------------------------
 
   private func MakeCard(game: GameInstance) -> Void {
     if !IsDefined(this.m_card) {
       this.m_card = new CBHubCardSpec();
       this.m_card.id = n"MMRoad";
       this.m_card.titleKey = n"CyberbaneMadmax-Hub-RoadTitle";
+      MMCardOrder(this.m_card, MMConfig.CardOrderRoad());
     }
     let book = MMJobBook.Get(game);
     if IsDefined(book) {
@@ -1097,14 +1586,13 @@ public class MMJobs extends MMJobsBase {
       this.m_card.subtitle = MMT(n"CyberbaneMadmax-Hub-RoadQuiet");
       this.m_card.colour = CBHubCardDim();
     } else {
-      let who = book.Offerer() == MMOffererAldecaldos() ? MMT(n"CyberbaneMadmax-Sender-Aldecaldos")
-              : (book.Offerer() == MMOffererDust() ? MMT(n"CyberbaneMadmax-Sender-Dust") : MMT(MMNationNameKey(MMOffererNation(book.Offerer()))));
+      let who = MMT(MMOffererNameKey(book.Offerer()));
       let state = book.State() == MMJobOffered() ? MMT(n"CyberbaneMadmax-Hub-Asked")
                 : (book.Promised() ? MMT(n"CyberbaneMadmax-Hub-Promised") : MMT(n"CyberbaneMadmax-Hub-Unpromised"));
       this.m_card.subtitle = MMTf(n"CyberbaneMadmax-Hub-RoadJob", [MMT(MMJobNameKey(kind)), who]);
       this.m_card.colour = book.Promised() ? CBHubCardAmber() : CBHubCardCyan();
       ArrayPush(lines, MMTf(n"CyberbaneMadmax-Hub-JobLine", [MMT(MMJobNameKey(kind)), who, state]));
-      if kind != MMJobHunt() && book.From() > 0.0 {
+      if kind != MMJobHunt() && kind != MMJobClaim() && book.From() > 0.0 {
         ArrayPush(lines, MMTf(n"CyberbaneMadmax-Hub-JobWhen", [CyberbaneAPI.ClockWord(book.From())]));
       }
       if kind == MMJobHunt() {
@@ -1112,8 +1600,11 @@ public class MMJobs extends MMJobsBase {
       }
     }
     ArrayPush(lines, MMTf(n"CyberbaneMadmax-Hub-DoneLine", [IntToString(book.Done(MMJobConvoy())), IntToString(book.Done(MMJobCamp())),
-                                                            IntToString(book.Done(MMJobStar())), IntToString(book.Done(MMJobHaul())),
-                                                            IntToString(book.Done(MMJobHunt()))]));
+                                                            IntToString(book.Done(MMJobStar())),
+                                                            IntToString(book.Done(MMJobHaul()) + book.Done(MMJobStorm())
+                                                                        + book.Done(MMJobBorder()) + book.Done(MMJobExodus())),
+                                                            IntToString(book.Done(MMJobHunt())), IntToString(book.Done(MMJobClaim())),
+                                                            IntToString(book.Done(MMJobRansom())), IntToString(book.Done(MMJobFields()))]));
     let actions: array<String>;
     if owed > 0 {
       ArrayPush(lines, MMTf(n"CyberbaneMadmax-Hub-OwedLine", [IntToString(owed)]));
@@ -1121,13 +1612,205 @@ public class MMJobs extends MMJobsBase {
     }
     this.m_card.lines = lines;
     this.m_card.actions = actions;
-    this.m_card.pips = Clamp(book.Done(MMJobConvoy()) + book.Done(MMJobCamp()) + book.Done(MMJobStar())
-                             + book.Done(MMJobHaul()) + book.Done(MMJobHunt()), 0, 5);
+    let done = 0;
+    let k = 1;
+    while k < MMJobKinds() {
+      done += book.Done(k);
+      k += 1;
+    }
+    this.m_card.pips = Clamp(done, 0, 5);
   }
 
-  // Why the road offered nothing, once a game hour at most (for bug reports; the log is English).
-  private func Why(game: GameInstance, why: String) -> Void {
+  // ---- What the Corpo Expansion says (API level 3) ------------------------------------------------------------
+
+  public func NoteSignal(game: GameInstance, name: CName, faction: CName, value: Int32) -> Void {
+    let corp = MMCorpOfSignal(faction);
+    if Equals(name, n"Corpo/Meeting") {
+      this.m_corpoMeeting = value == 1;
+      MMLog.Info(this.m_corpoMeeting ? "The Corpo Expansion's meeting is on: the road stands aside." : "The Corpo Expansion's meeting is over.");
+      return;
+    }
+    if Equals(name, n"Corpo/Exodus") && value == 1 {
+      this.m_exodusCorp = faction;
+      MMLog.Info(s"The Corpo Expansion has somebody who needs out of the city (\(NameToString(faction))).");
+      return;
+    }
+    // Only the four corporations with freight on the road have a convoy to make heavier.
+    if Equals(name, n"Corpo/Tier") && corp >= 0 {
+      while ArraySize(this.m_corpoTier) < 4 {
+        ArrayPush(this.m_corpoTier, 0);
+      }
+      this.m_corpoTier[corp] = value;
+      return;
+    }
+    if !IsNameValid(faction) {
+      return;
+    }
+    // Any of the Corpo Expansion's corporations, Petrochem among them.
+    if Equals(name, n"Corpo/Internship") {
+      let was = this.AnyInternship();
+      if value == 1 && !ArrayContains(this.m_internWith, faction) {
+        ArrayPush(this.m_internWith, faction);
+      }
+      if value != 1 {
+        ArrayRemove(this.m_internWith, faction);
+      }
+      this.m_internKnown = true;
+      let clan = MMClanBook.Get(game);
+      // Told once, when it starts: a session's first word about a program already running is not news.
+      if !was && this.AnyInternship() && this.S(game).texts && IsDefined(clan) && clan.ColdUntil() <= 0.0 {
+        CyberbaneAPI.SendAside(game, MMAldecaldosSender(), MMT(n"CyberbaneMadmax-Corpo-ColdShoulder"));
+      }
+      this.ColdTick(game);
+      return;
+    }
+    if Equals(name, n"Corpo/Settled") {
+      this.m_boxCold = true;
+      let corpName = corp >= 0 ? MMT(MMCorpNameKey(corp)) : CyberbaneAPI.FactionName(faction);
+      if this.S(game).texts && StrLen(corpName) > 0 {
+        CyberbaneAPI.SendAside(game, MMNationSender(MMNationIndex(n"MetaCorp")), MMTf(n"CyberbaneMadmax-Corpo-Settled", [corpName]));
+      }
+      return;
+    }
+  }
+
+  public func CorpoMeeting() -> Bool {
+    return this.m_corpoMeeting;
+  }
+
+  private func AnyInternship() -> Bool {
+    let with = this.m_internWith;
+    return ArraySize(with) > 0;
+  }
+
+  private func CorpoTier(corp: Int32) -> Int32 {
+    return corp >= 0 && corp < ArraySize(this.m_corpoTier) ? this.m_corpoTier[corp] : 0;
+  }
+
+  // ---- The cold shoulder, while V works for a corporation ------------------------------------------------------
+
+  // Each nation acts a band colder for as long as any Internship runs, without V's earned standing moving. A layer lasts a
+  // day and is renewed while the program runs, so one nobody renews runs out on its own; and it is taken off as soon as
+  // the program ends, after a load as well, since its handles are kept. Until the Corpo Expansion has spoken this session
+  // nothing is known, so nothing is changed.
+  private func ColdTick(game: GameInstance) -> Void {
+    let clan = MMClanBook.Get(game);
+    if !IsDefined(clan) || !this.m_internKnown {
+      return;
+    }
+    let held = clan.ColdLayers();
     let now = MMGameSeconds(game);
+    let on = this.AnyInternship() && this.S(game).nations;
+    if !on {
+      if clan.ColdUntil() > 0.0 {
+        for h in held {
+          MMRemoveLayer(game, h);
+        }
+        clan.ClearCold();
+        MMLog.Info("The cold shoulder is over.");
+      }
+      return;
+    }
+    if ArraySize(held) > 0 && now < clan.ColdUntil() - (MMConfig.ColdShoulderSeconds() - MMConfig.ColdShoulderRenew()) {
+      return;
+    }
+    for h in held {
+      MMRemoveLayer(game, h);
+    }
+    let until = now + MMConfig.ColdShoulderSeconds();
+    let handles: array<Int32>;
+    let i = 0;
+    while i < MMNationCount() {
+      let h = MMAddLayer(game, MMNationAt(i), MMConfig.ColdShoulderDelta(), until, n"CyberbaneMadmax-History-ColdShoulder");
+      if h > 0 {
+        ArrayPush(handles, h);
+      }
+      i += 1;
+    }
+    clan.SetCold(handles, until);
+  }
+
+  // ---- Kin of the Aldecaldos ---------------------------------------------------------------------------------
+
+  // At Family with the Aldecaldos they name V kin, once a playthrough. The Corpo Expansion hears it once a session, and
+  // where Cyberbane can take one of the family into V's crew, the camp asks whether V wants one of theirs along.
+  private func KinTick(game: GameInstance, s: ref<MMSettings>) -> Void {
+    let clan = MMClanBook.Get(game);
+    if !IsDefined(clan) || !CyberbaneAPI.FactionOn(n"Aldecaldos") {
+      return;
+    }
+    if !clan.Kin() {
+      if CyberbaneAPI.GetStanding(game, n"Aldecaldos") < MMConfig.KinStanding() {
+        return;
+      }
+      clan.SetKin();
+      if s.texts {
+        CyberbaneAPI.SendAside(game, MMAldecaldosSender(), MMT(n"CyberbaneMadmax-Kin-Named"));
+      }
+      MMLog.Info("The Aldecaldos named V kin.");
+    }
+    if !this.m_kinSaid {
+      this.m_kinSaid = true;
+      MMEmit(game, n"Madmax/Adopted", n"Aldecaldos", 1);
+    }
+    if clan.KinOffered() {
+      return;
+    }
+    let record = MMKinRecord(RandRange(0, 2));
+    if StrLen(MMCrewJoinBlocked(game, record)) > 0 {
+      return;   // no room in V's crew, or Cyberbane can't take one in: asked again later
+    }
+    let options: array<String>;
+    ArrayPush(options, MMT(n"CyberbaneMadmax-Answer-KinYes"));
+    ArrayPush(options, MMT(n"CyberbaneMadmax-Answer-KinNo"));
+    if CyberbaneAPI.AskPriced(game, MMAldecaldosSender(), MMT(n"CyberbaneMadmax-Kin-Ask"), options, 0, MMTokenKin(), this.m_answers) {
+      clan.SetKinOffered();
+    }
+  }
+
+  private func KinAnswered(game: GameInstance, choice: Int32) -> Void {
+    if choice != 0 {
+      return;
+    }
+    let roll = RandRange(0, 2);
+    let record = MMKinRecord(roll);
+    let names: array<CName>;
+    if roll == 0 {
+      ArrayPush(names, n"CyberbaneMadmax-Kin-NameA");
+      ArrayPush(names, n"CyberbaneMadmax-Kin-NameB");
+      ArrayPush(names, n"CyberbaneMadmax-Kin-NameC");
+    } else {
+      ArrayPush(names, n"CyberbaneMadmax-Kin-NameD");
+      ArrayPush(names, n"CyberbaneMadmax-Kin-NameE");
+      ArrayPush(names, n"CyberbaneMadmax-Kin-NameF");
+    }
+    let name = MMPick(names);
+    let id = MMJoinCrew(game, record, name, MMConfig.KinLoyalty());
+    if id <= 0 {
+      let clan = MMClanBook.Get(game);
+      if IsDefined(clan) {
+        clan.ClearKinOffered();   // asked again once there is room
+      }
+    }
+    if this.S(game).texts {
+      CyberbaneAPI.SendAside(game, MMAldecaldosSender(), id > 0 ? MMTf(n"CyberbaneMadmax-Kin-Joined", [name])
+                                                                 : MMT(n"CyberbaneMadmax-Kin-NoRoom"));
+    }
+    MMLog.Info(s"One of the Aldecaldos asked to join V's crew: \(id > 0 ? "joined" : "no room").");
+  }
+
+  // V broke a corporation's convoy: the Corpo Expansion hears the cargo's worth (never the crew, whose deaths it already
+  // counts through Cyberbane), and a Biotechnica convoy, whose hired guards count for nobody, costs V with Biotechnica
+  // once that corporation is registered.
+  private func ConvoyBrokenWord(game: GameInstance, corp: Int32) -> Void {
+    MMEmit(game, n"Madmax/ConvoyBroken", MMCorpSignalId(corp), MMCorpCargoValue(corp));
+    if corp == MMCorpBiotechnica() && IsNameValid(this.CorpFaction(corp)) {
+      CyberbaneAPI.AdjustStanding(game, n"Biotechnica", MMConfig.BiotechConvoyStanding(), n"CyberbaneMadmax-History-BiotechConvoy");
+    }
+  }
+
+  private func Why(game: GameInstance, why: String) -> Void {
+    let now = MMRoadNow(game);
     if now - this.m_whyAt >= 3600.0 || this.m_whyAt <= 0.0 {
       this.m_whyAt = now;
       MMLog.Info(s"No job this time: \(why).");

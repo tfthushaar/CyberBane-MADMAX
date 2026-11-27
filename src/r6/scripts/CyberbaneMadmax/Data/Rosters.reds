@@ -1,8 +1,8 @@
 module CyberbaneMadmax
 
-// Who and what the road's jobs put in the world: the game's own records only (nomad.md 4), each checked against the
-// game's TweakDB by script before it went in. People are generic combat records (never a story character's); cars are the
-// ones Cyberbane already sends each faction in (Data/FactionProfiles.reds), plus the game's own freight trucks.
+// Who and what the road puts in the world: the game's own records, each checked against its TweakDB by script.
+// People are generic combat records, never a story character's; cars are the ones Cyberbane already sends each faction
+// in, plus the game's own freight trucks.
 
 // ---- The corporations a convoy can belong to ----------------------------------------------------------------------
 
@@ -21,6 +21,28 @@ public func MMCorpFaction(corp: Int32) -> CName {
   }
 }
 
+// The corporation's id in the signals between the expansions, whether or not anybody registered it.
+public func MMCorpSignalId(corp: Int32) -> CName {
+  switch corp {
+    case 0: return n"Militech";
+    case 1: return n"Biotechnica";
+    case 2: return n"Arasaka";
+    default: return n"KangTao";
+  }
+}
+
+// The convoy corporation a signal names, -1 for any other.
+public func MMCorpOfSignal(faction: CName) -> Int32 {
+  let i = 0;
+  while i < 4 {
+    if Equals(MMCorpSignalId(i), faction) {
+      return i;
+    }
+    i += 1;
+  }
+  return -1;
+}
+
 public func MMCorpNameKey(corp: Int32) -> CName {
   switch corp {
     case 0: return n"CyberbaneMadmax-Corp-Militech";
@@ -30,7 +52,7 @@ public func MMCorpNameKey(corp: Int32) -> CName {
   }
 }
 
-// The band of standing with the offering nation a convoy of this corporation needs (nomad.md 8.11).
+// The band with the offering nation a convoy of this corporation needs.
 public func MMCorpBandNeeded(corp: Int32) -> Int32 {
   switch corp {
     case 1: return MMBandStranger();
@@ -127,13 +149,41 @@ public func MMAldecaldoCrew() -> array<TweakDBID> {
   return c;
 }
 
-// A nomad freight truck, driven by Aldecaldos for another nation (nomad.md 6.1). One truck and no escort car: when a
-// convoy comes to a fight its escorts are turned on V (CBConvoyContact), which is right for a corporation's convoy and
-// wrong for the one V is riding with.
-public func MMNomadHaul() -> array<TweakDBID> {
+// A nomad freight truck, driven by Aldecaldos for another nation, with an escort car when the convoy can be on V's side
+// (otherwise its escorts would be turned on V in a fight).
+public func MMNomadHaul(escort: Bool) -> array<TweakDBID> {
   let v: array<TweakDBID>;
   ArrayPush(v, t"Vehicle.v_utility4_kaukaz_zeya_freight");
+  if escort {
+    ArrayPush(v, t"Vehicle.cs_savable_thorton_colby_nomad");
+  }
   return v;
+}
+
+// An Aldecaldo caravan between camps, in the clan's own cars: two or three when the convoy can be on V's side, one
+// otherwise.
+public func MMCaravanCars(full: Bool) -> array<TweakDBID> {
+  let v: array<TweakDBID>;
+  ArrayPush(v, t"Vehicle.cs_savable_thorton_galena_nomad");
+  if full {
+    ArrayPush(v, t"Vehicle.cs_savable_thorton_colby_nomad");
+    if RandF() < 0.5 {
+      ArrayPush(v, t"Vehicle.cs_savable_quadra_type66_nomad");
+    }
+  }
+  return v;
+}
+
+// The one the raffen took from a camp, held at their hold-out until V pays or comes for them.
+public func MMCaptive() -> array<TweakDBID> {
+  let c: array<TweakDBID>;
+  ArrayPush(c, t"Character.adelcaldos_grunt1_ranged1_nova_wa");
+  return c;
+}
+
+// Who the Aldecaldos send to ride in V's crew once V is kin: one of their fighters, as one of Cyberbane's own members.
+public func MMKinRecord(roll: Int32) -> TweakDBID {
+  return roll % 2 == 0 ? t"Character.adelcaldos_grunt2_ranged2_copperhead_ma" : t"Character.adelcaldos_grunt1_ranged1_pulsar_wa";
 }
 
 // ---- The raffen ---------------------------------------------------------------------------------------------------
@@ -162,4 +212,18 @@ public func MMRecoveryCrew(corp: Int32) -> array<TweakDBID> {
 
 public func MMDownedAv(corp: Int32) -> TweakDBID {
   return corp == MMCorpMilitech() ? t"Vehicle.av_militech_manticore_no_thruster" : t"Vehicle.av_zetatech_atlus_no_thruster";
+}
+
+// ---- Biotechnica's field crew in the flats: its hired security, who count for no corporation in the game ----------
+
+public func MMFieldGuards() -> array<TweakDBID> {
+  return MMConvoyCrew(MMCorpBiotechnica());
+}
+
+// Whose people chase a truck carrying somebody out of the city: the corporation's own, or Militech's contractors for one
+// with none of its own on the road.
+public func MMPursuerCorp(corp: CName) -> Int32 {
+  if Equals(corp, n"Arasaka") { return MMCorpArasaka(); }
+  if Equals(corp, n"KangTao") { return MMCorpKangTao(); }
+  return MMCorpMilitech();
 }

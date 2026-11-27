@@ -1,11 +1,8 @@
 module CyberbaneMadmax
 
 // What MADMAX keeps in the save, in books of its own.
-//
-// Adding or removing a persistent field on a class wipes that class's saved data, so once MADMAX ships these layouts are
-// frozen: a new feature gets a new book, never a field here. Nothing of Cyberbane's is ever written by MADMAX except
-// through its API, so installing, updating or removing MADMAX never touches Cyberbane's own saved state. No strings are
-// saved; nations are positions in the table (Data/Nations.reds), which only ever grows at the end.
+// Adding or removing a persistent field wipes that class's saved data, so these layouts are frozen and a new feature gets
+// a new book. Nothing of Cyberbane's is written except through its API, and no strings are saved.
 
 // The nations: which playthrough this book belongs to, the head start, the word on the road, and the bands V has reached.
 public class MMBook extends ScriptableSystem {
@@ -98,8 +95,7 @@ public class MMBook extends ScriptableSystem {
   }
 }
 
-// The Nomad Code: promises kept and broken, and the Share owed to each nation (nomad.md 7). Its own book, so the jobs that
-// make promises (later milestones) never change the nations' book.
+// The Nomad Code: promises kept, failed and broken, and the Share owed to each nation.
 public class MMCodeBook extends ScriptableSystem {
   private persistent let m_kept: Int32;
   private persistent let m_failed: Int32;

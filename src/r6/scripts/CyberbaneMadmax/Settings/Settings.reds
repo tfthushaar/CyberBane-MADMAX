@@ -1,12 +1,8 @@
 module CyberbaneMadmax
 
-// MADMAX's own page in Mod Settings, "CyberBane MADMAX". Mod Settings finds this class by its annotations; MMSystem makes
-// one each session and registers it (Core/Bridge.reds, only when Mod Settings is installed). Without Mod Settings every value
-// is its default. Each setting is one block, its annotations straight above its field: an annotation binds to the next
-// field declared, so nothing may ever be put between them.
-//
-// Cyberbane's own switches still apply on top of these: its master switch, Where messages go, How much you hear and Freeze
-// reputation.
+// MADMAX's own page in Mod Settings, "CyberBane MADMAX".
+// Each setting is one block with its annotations straight above its field, since an annotation binds to the next field
+// declared. Without Mod Settings every value is its default; Cyberbane's own switches still apply on top.
 
 public class MMSettings {
   @runtimeProperty("ModSettings.mod", "CyberBane MADMAX")
@@ -119,4 +115,60 @@ public class MMSettings {
   @runtimeProperty("ModSettings.displayName", "CyberbaneMadmax-Settings-Share")
   @runtimeProperty("ModSettings.description", "CyberbaneMadmax-Settings-Share-Desc")
   public let share: Bool = true;
+
+  @runtimeProperty("ModSettings.mod", "CyberBane MADMAX")
+  @runtimeProperty("ModSettings.category", "CyberbaneMadmax-Settings-Category-Road")
+  @runtimeProperty("ModSettings.category.order", "3")
+  @runtimeProperty("ModSettings.displayName", "CyberbaneMadmax-Settings-Claims")
+  @runtimeProperty("ModSettings.description", "CyberbaneMadmax-Settings-Claims-Desc")
+  public let claims: Bool = true;
+
+  @runtimeProperty("ModSettings.mod", "CyberBane MADMAX")
+  @runtimeProperty("ModSettings.category", "CyberbaneMadmax-Settings-Category-Road")
+  @runtimeProperty("ModSettings.category.order", "3")
+  @runtimeProperty("ModSettings.displayName", "CyberbaneMadmax-Settings-Ransoms")
+  @runtimeProperty("ModSettings.description", "CyberbaneMadmax-Settings-Ransoms-Desc")
+  public let ransoms: Bool = true;
+
+  @runtimeProperty("ModSettings.mod", "CyberBane MADMAX")
+  @runtimeProperty("ModSettings.category", "CyberbaneMadmax-Settings-Category-Road")
+  @runtimeProperty("ModSettings.category.order", "3")
+  @runtimeProperty("ModSettings.displayName", "CyberbaneMadmax-Settings-Storms")
+  @runtimeProperty("ModSettings.description", "CyberbaneMadmax-Settings-Storms-Desc")
+  public let storms: Bool = true;
+
+  @runtimeProperty("ModSettings.mod", "CyberBane MADMAX")
+  @runtimeProperty("ModSettings.category", "CyberbaneMadmax-Settings-Category-Road")
+  @runtimeProperty("ModSettings.category.order", "3")
+  @runtimeProperty("ModSettings.displayName", "CyberbaneMadmax-Settings-JobBorder")
+  @runtimeProperty("ModSettings.description", "CyberbaneMadmax-Settings-JobBorder-Desc")
+  public let jobBorder: Bool = true;
+
+  @runtimeProperty("ModSettings.mod", "CyberBane MADMAX")
+  @runtimeProperty("ModSettings.category", "CyberbaneMadmax-Settings-Category-Road")
+  @runtimeProperty("ModSettings.category.order", "3")
+  @runtimeProperty("ModSettings.displayName", "CyberbaneMadmax-Settings-JobExodus")
+  @runtimeProperty("ModSettings.description", "CyberbaneMadmax-Settings-JobExodus-Desc")
+  public let jobExodus: Bool = true;
+
+  @runtimeProperty("ModSettings.mod", "CyberBane MADMAX")
+  @runtimeProperty("ModSettings.category", "CyberbaneMadmax-Settings-Category-Road")
+  @runtimeProperty("ModSettings.category.order", "3")
+  @runtimeProperty("ModSettings.displayName", "CyberbaneMadmax-Settings-JobFields")
+  @runtimeProperty("ModSettings.description", "CyberbaneMadmax-Settings-JobFields-Desc")
+  public let jobFields: Bool = true;
+
+  @runtimeProperty("ModSettings.mod", "CyberBane MADMAX")
+  @runtimeProperty("ModSettings.category", "CyberbaneMadmax-Settings-Category-Nations")
+  @runtimeProperty("ModSettings.category.order", "2")
+  @runtimeProperty("ModSettings.displayName", "CyberbaneMadmax-Settings-BloodPrice")
+  @runtimeProperty("ModSettings.description", "CyberbaneMadmax-Settings-BloodPrice-Desc")
+  public let bloodPrice: Bool = true;
+
+  @runtimeProperty("ModSettings.mod", "CyberBane MADMAX")
+  @runtimeProperty("ModSettings.category", "CyberbaneMadmax-Settings-Category-Nations")
+  @runtimeProperty("ModSettings.category.order", "2")
+  @runtimeProperty("ModSettings.displayName", "CyberbaneMadmax-Settings-Caravans")
+  @runtimeProperty("ModSettings.description", "CyberbaneMadmax-Settings-Caravans-Desc")
+  public let caravans: Bool = true;
 }

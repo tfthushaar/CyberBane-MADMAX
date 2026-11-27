@@ -1,11 +1,8 @@
 module CyberbaneMadmax
 
-// The job on the road, kept in the save (one at a time, as Cyberbane runs one event at a time).
-//
-// What happens in the world (a convoy's cars, a camp's people, a question on the phone) lives only for a session in
-// Cyberbane's own registries; this book keeps what the job is, so after a load a job that had not started yet can be asked
-// for again, and one that was under way ends as lost, nobody's fault (MMEndLost). Its own book: nothing in the nations'
-// book or the Code changes shape for it.
+// The job on the road, kept in the save, one at a time.
+// What it puts in the world lives only for a session in Cyberbane's registries, so after a load a job that hadn't started
+// yet is asked for again, and one that was under way ends as nobody's fault.
 
 public class MMJobBook extends ScriptableSystem {
   // Every job offered takes the next number; a question's answer is matched to its job by it.
@@ -13,7 +10,7 @@ public class MMJobBook extends ScriptableSystem {
   private persistent let m_kind: Int32;
   private persistent let m_state: Int32;
   private persistent let m_offerer: Int32;
-  // A second nation that wanted the same job (Two Bids, nomad.md 8.9): its index plus one, 0 for none.
+  // A second nation that wanted the same job: its index plus one, 0 for none.
   private persistent let m_bidder: Int32;
   private persistent let m_corp: Int32;
   private persistent let m_rival: Int32;
@@ -129,8 +126,8 @@ public class MMJobBook extends ScriptableSystem {
   }
 }
 
-// What the guarded job director does with a session (Road/Jobs.reds). Needs Cyberbane's API level 2; on level 1 there is
-// no director and the road offers no jobs, while everything of the first milestone still works.
+// What the guarded job director does with a session. It needs Cyberbane's API level 2; without it the road offers no
+// work and the nations still keep their standing.
 public abstract class MMJobsBase extends IScriptable {
   public func Start(game: GameInstance) -> Void {}
   public func Stop(game: GameInstance) -> Void {}

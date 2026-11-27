@@ -6,7 +6,7 @@
   Builds an isolated sandbox holding Codeware's scripts, Mod Settings (unless -NoModSettings), Cyberbane (unless
   -NoCyberbane) and MADMAX, and compiles it with scc against a private copy of the game's script cache. Nothing in the
   game folder is touched. scc often lingers after a compile error instead of exiting, so it is polled and stopped rather
-  than waited on. Runs tools/check_loc.py first.
+  than waited on. Runs tools/check_loc.py and tools/checks.py first.
 
   Check all four before a release: with Cyberbane, without it (MADMAX must compile to nothing, never break the install),
   without Mod Settings, and on every game patch MADMAX claims (point -GameDir/-Cache/-Scc at the 2.31 toolchain).
@@ -44,6 +44,8 @@ foreach ($p in $needed) {
 
 & python -I (Join-Path $PSScriptRoot 'check_loc.py')
 if ($LASTEXITCODE -ne 0) { throw "Localization check failed." }
+& python -I (Join-Path $PSScriptRoot 'checks.py')
+if ($LASTEXITCODE -ne 0) { throw "A build check failed (removed scripts, abilities, wraps, talk ids or settings)." }
 
 $sandbox = Join-Path ([System.IO.Path]::GetTempPath()) ("madmax-validate-" + [Guid]::NewGuid().ToString('N'))
 $scripts = Join-Path $sandbox 'scripts'
