@@ -4,6 +4,8 @@ module CyberbaneMadmax
 // time. Pay sits on the same money ladder as Cyberbane's and the Corpo Expansion's.
 public abstract class MMConfig {
   public static func TickSeconds() -> Float = 2.0
+  // One unasked-for offer an in-game hour from all of MADMAX.
+  public static func OfferGapSeconds() -> Float = 3600.0
   public static func HeadStartWaitTicks() -> Int32 = 5
   // The word on the road goes out once no kill that counts here has come for this many ticks.
   public static func SettleQuietTicks() -> Int32 = 10
@@ -169,6 +171,22 @@ public abstract class MMConfig {
   public static func ColdShoulderDelta() -> Float = -30.0
   public static func ColdShoulderSeconds() -> Float = 86400.0
   public static func ColdShoulderRenew() -> Float = 21600.0
+
+  // ---- Convoy law: what each of V's kills the convoy's own people saw is worth with the clan, and at most how much.
+  public static func ConvoyLawPerKill() -> Float = 0.5
+  public static func ConvoyLawMax() -> Float = 3.0
+  // In the dust the raiders strike closer to the truck.
+  public static func AmbushAhead() -> Float = 120.0
+  public static func StormAmbushAhead() -> Float = 60.0
+
+  // ---- A family stranded in a sandstorm: how far out, how long V has to reach them, how long to keep them alive.
+  public static func StrandedPlaceMin() -> Float = 300.0
+  public static func StrandedPlaceMax() -> Float = 1200.0
+  public static func StrandedHours() -> Float = 2.0
+  public static func StrandedReach() -> Float = 40.0
+  public static func StrandedHoldSeconds() -> Float = 3600.0
+  public static func StrandedPay() -> Int32 = 2000
+  public static func StrandedNoShow() -> Float = 600.0
 
   // ---- The Fire: one a night near V, its people placed once V is close and let go once V has left.
   public static func FireChance() -> Float = 0.5

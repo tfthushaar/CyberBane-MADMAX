@@ -105,6 +105,9 @@ public class MMCaravans extends IScriptable {
       if this.m_ambush > 0 && this.m_ambushNear && CyberbaneAPI.GroupAlive(game, this.m_ambush) == 0
          && CyberbaneAPI.ConvoyAlive(game, h) > 0 {
         CyberbaneAPI.AdjustStanding(game, n"Aldecaldos", MMConfig.CaravanSaved(), n"CyberbaneMadmax-History-CaravanSaved");
+        if IsDefined(j) {
+          j.ConvoyLaw(game, this.m_ambush);
+        }
         CyberbaneAPI.ReleaseGroup(game, this.m_ambush);
         this.m_ambush = -1;
       }

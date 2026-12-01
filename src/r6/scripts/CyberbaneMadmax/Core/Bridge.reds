@@ -243,6 +243,13 @@ public func MMSetListed(game: GameInstance, id: CName, listed: Bool) -> Void {
 public func MMSetListed(game: GameInstance, id: CName, listed: Bool) -> Void {
 }
 
+// Whether this build can send somebody walking with V (level 5), for work that needs it.
+@if(ModuleExists("Cyberbane.Api5"))
+public func MMEscortsOn() -> Bool = true
+
+@if(!ModuleExists("Cyberbane.Api5"))
+public func MMEscortsOn() -> Bool = false
+
 // One person walking with V on V's side: the group's handle, or 0.
 @if(ModuleExists("Cyberbane.Api5"))
 public func MMRequestEscort(game: GameInstance, record: TweakDBID, untilFightEnds: Bool) -> Int32 {
@@ -308,6 +315,27 @@ public func MMGiveGoods(game: GameInstance, owner: CName, worth: Int32) -> Bool 
 @if(!ModuleExists("Cyberbane.Api6"))
 public func MMGiveGoods(game: GameInstance, owner: CName, worth: Int32) -> Bool {
   return false;
+}
+
+// Of these bodies, how many were V's kills somebody saw (Cyberbane's kill report); 0 where it can't say.
+@if(ModuleExists("Cyberbane.Api6"))
+public func MMWitnessedKills(game: GameInstance, bodies: array<EntityID>) -> Int32 {
+  let n = 0;
+  for body in bodies {
+    let witnessed: Bool;
+    let stealth: Bool;
+    let lethal: Bool;
+    let method: Int32;
+    if CyberbaneAPI.KillReport(game, body, witnessed, stealth, lethal, method) && witnessed && lethal {
+      n += 1;
+    }
+  }
+  return n;
+}
+
+@if(!ModuleExists("Cyberbane.Api6"))
+public func MMWitnessedKills(game: GameInstance, bodies: array<EntityID>) -> Int32 {
+  return 0;
 }
 
 // A story the street tells, kept in the History.

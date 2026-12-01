@@ -151,10 +151,24 @@ public class MMSystem extends ScriptableSystem {
   // The road clock's last look: when, and whether Cyberbane's clocks were held then.
   private let m_clockAt: Float;
   private let m_clockWasHeld: Bool;
+  // The last unasked-for offer or question MADMAX sent this session (road time).
+  private let m_offerAt: Float;
 
   public static func Get(game: GameInstance) -> ref<MMSystem> {
     let c = GameInstance.GetScriptableSystemsContainer(game);
     return IsDefined(c) ? c.Get(n"CyberbaneMadmax.MMSystem") as MMSystem : null;
+  }
+
+  // At most one unasked-for offer an in-game hour from all of MADMAX, whoever is asking: a job, a reminder of the Share,
+  // the clan's errand for the crew, a place in V's crew. Answers to what V did (a black box, a wreck to hold, a blood
+  // price) are not offers.
+  public func MayOffer(game: GameInstance) -> Bool {
+    let now = MMRoadNow(game);
+    return this.m_offerAt <= 0.0 || now < this.m_offerAt || now - this.m_offerAt >= MMConfig.OfferGapSeconds();
+  }
+
+  public func NoteOffer(game: GameInstance) -> Void {
+    this.m_offerAt = MMRoadNow(game);
   }
 
   public func Core() -> ref<MMCoreBase> {

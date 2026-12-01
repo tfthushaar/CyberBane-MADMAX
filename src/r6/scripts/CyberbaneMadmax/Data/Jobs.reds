@@ -15,7 +15,8 @@ public func MMJobStorm() -> Int32 = 8
 public func MMJobFields() -> Int32 = 9
 public func MMJobBorder() -> Int32 = 10
 public func MMJobExodus() -> Int32 = 11
-public func MMJobKinds() -> Int32 = 12   // one past the last, for per-kind counts
+public func MMJobStranded() -> Int32 = 12
+public func MMJobKinds() -> Int32 = 13   // one past the last, for per-kind counts
 
 // A truck V rides with: the Jodes' long haul, a Storm Run through a sandstorm, a border run, or somebody's way out.
 public func MMJobIsHaul(kind: Int32) -> Bool {
@@ -55,6 +56,7 @@ public func MMJobNameKey(kind: Int32) -> CName {
     case 9: return n"CyberbaneMadmax-Job-Fields";
     case 10: return n"CyberbaneMadmax-Job-Border";
     case 11: return n"CyberbaneMadmax-Job-Exodus";
+    case 12: return n"CyberbaneMadmax-Job-Stranded";
     default: return n"CyberbaneMadmax-Job-None";
   }
 }

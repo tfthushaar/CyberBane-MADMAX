@@ -137,7 +137,8 @@ public class MMFamily extends MMFamilyBase {
       }
       i += 1;
     }
-    if ArraySize(family) == 0 || !this.AnyoneFree(game) {
+    let sys = MMSystem.Get(game);
+    if ArraySize(family) == 0 || !this.AnyoneFree(game) || !IsDefined(sys) || !sys.MayOffer(game) {
       return;
     }
     let nation = family[RandRange(0, ArraySize(family))];
@@ -149,6 +150,7 @@ public class MMFamily extends MMFamilyBase {
     if CyberbaneAPI.AskPriced(game, MMNationSender(nation), MMTf(n"CyberbaneMadmax-CrewAsk", [text, IntToString(MMConfig.CrewJobPay())]),
                               options, 0, MMTokenCrewJob() + nation, this.Answers()) {
       book.SetCrewAsking(nation + 1);
+      sys.NoteOffer(game);
     }
   }
 

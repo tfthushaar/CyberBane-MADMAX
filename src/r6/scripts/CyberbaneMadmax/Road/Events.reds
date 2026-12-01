@@ -195,7 +195,8 @@ public class MMStarHandler extends CBEventKindHandler {
       this.m_av = CyberbaneAPI.RequestVehicle(game, MMDownedAv(this.corp), ev.at, true);
     }
     let salvAlive = CyberbaneAPI.GroupAlive(game, this.m_salv);
-    if this.m_rec <= 0 && (this.m_ticks >= MMConfig.StarRecoveryTicks() || salvAlive <= 1) {
+    // Once: -1 means it was asked for and refused, and the box is had from the salvagers alone.
+    if this.m_rec == 0 && (this.m_ticks >= MMConfig.StarRecoveryTicks() || salvAlive <= 1) {
       this.Recovery(game, ev);
     }
     let recAlive = this.m_rec > 0 ? CyberbaneAPI.GroupAlive(game, this.m_rec) : 0;

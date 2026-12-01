@@ -82,6 +82,10 @@ public class MMJobs extends MMJobsBase {
   private let m_personSeen: Bool;
   // Tonight's Exodus is somebody the Corpo Expansion let go, rather than a family in trouble.
   private let m_exodusFromCorpo: Bool;
+  // When the stranded family joined V (road time), and whether the raiders who hit a truck V rode with were judged.
+  private let m_pickedAt: Float;
+  private let m_ambushSeen: Bool;
+  private let m_lawDone: Bool;
   private let m_card: ref<CBHubCardSpec>;
   private let m_ticks: Int32;
   // This session's part of the current job: whether its world part was asked for, and Cyberbane's handles.
@@ -348,7 +352,8 @@ public class MMJobs extends MMJobsBase {
       book.SetNextAt(now + MMConfig.JobFirstDelay());
       return;
     }
-    if now < book.NextAt() || this.m_ticks % MMConfig.JobLookEveryTicks() != 0 {
+    let sys = MMSystem.Get(game);
+    if now < book.NextAt() || this.m_ticks % MMConfig.JobLookEveryTicks() != 0 || !IsDefined(sys) || !sys.MayOffer(game) {
       return;
     }
     let early = CyberbaneAPI.BeforeYoureKnownHolds(game);
@@ -412,10 +417,15 @@ public class MMJobs extends MMJobsBase {
         ArrayPush(kinds, MMJobExodus());
       }
     }
+    if storm && s.storms && MMEscortsOn() && this.AldecaldosWelcome(game) {
+      ArrayPush(kinds, MMJobStranded());
+      ArrayPush(kinds, MMJobStranded());
+    }
     // Each kind tried once, in a random order weighted by how often it is listed.
     while ArraySize(kinds) > 0 {
       let kind = kinds[RandRange(0, ArraySize(kinds))];
       if this.Offer(game, book, kind) {
+        sys.NoteOffer(game);
         return;
       }
       let i = ArraySize(kinds) - 1;
@@ -440,6 +450,7 @@ public class MMJobs extends MMJobsBase {
     if kind == MMJobFields() { return this.OfferFields(game, book); }
     if kind == MMJobBorder() { return this.OfferBorder(game, book); }
     if kind == MMJobExodus() { return this.OfferExodus(game, book); }
+    if kind == MMJobStranded() { return this.OfferStranded(game, book); }
     return false;
   }
 
@@ -673,6 +684,22 @@ public class MMJobs extends MMJobsBase {
     this.m_exodusCorp = n"";
     this.Ask(game, book, text, n"CyberbaneMadmax-Answer-Ride", n"CyberbaneMadmax-Answer-Out");
     MMLog.Info(s"Offered an Exodus haul (pursued by corp \(corp)).");
+    return true;
+  }
+
+  // A family's car died in a sandstorm: reach them, and keep them alive with you until it blows over.
+  private func OfferStranded(game: GameInstance, book: ref<MMJobBook>) -> Bool {
+    let at: Vector4;
+    let name: String;
+    if !this.PickPlace(game, MMConfig.StrandedPlaceMin(), MMConfig.StrandedPlaceMax(), at, name) {
+      return false;
+    }
+    let now = MMRoadNow(game);
+    book.Begin(MMJobStranded(), MMOffererAldecaldos(), now, now, now + MMConfig.StrandedHours() * 3600.0);
+    book.AddPoint(at);
+    this.Ask(game, book, MMTf(n"CyberbaneMadmax-Offer-Stranded", [name]), n"CyberbaneMadmax-Answer-Coming",
+             n"CyberbaneMadmax-Answer-Cant");
+    MMLog.Info("Offered a family stranded in the storm.");
     return true;
   }
 
@@ -993,6 +1020,9 @@ public class MMJobs extends MMJobsBase {
     if kind == MMJobClaim() {
       this.RunClaim(game, book, MMRoadNow(game));
     }
+    if kind == MMJobStranded() {
+      this.RunStranded(game, book, MMRoadNow(game));
+    }
   }
 
   private func StartConvoy(game: GameInstance, book: ref<MMJobBook>) -> Void {
@@ -1067,6 +1097,16 @@ public class MMJobs extends MMJobsBase {
         }
         if this.m_ambush == 0 && near && state == CBConvoyDriving() {
           this.HaulAmbush(game, book, where, h);
+        }
+        if this.m_ambush > 0 && !this.m_lawDone {
+          if CyberbaneAPI.GroupAlive(game, this.m_ambush) > 0 {
+            this.m_ambushSeen = true;
+          } else {
+            if this.m_ambushSeen {
+              this.m_lawDone = true;
+              this.ConvoyLaw(game, this.m_ambush);
+            }
+          }
         }
       }
       if now > book.Until() {
@@ -1155,7 +1195,8 @@ public class MMJobs extends MMJobsBase {
     let dx = toward.X - where.X;
     let dy = toward.Y - where.Y;
     let len = SqrtF(dx * dx + dy * dy);
-    let ahead = len > 1.0 ? new Vector4(where.X + dx / len * 120.0, where.Y + dy / len * 120.0, where.Z, 1.0) : where;
+    let reach = MMInSandstorm(game) ? MMConfig.StormAmbushAhead() : MMConfig.AmbushAhead();
+    let ahead = len > 1.0 ? new Vector4(where.X + dx / len * reach, where.Y + dy / len * reach, where.Z, 1.0) : where;
     let spec = new CBSpawnSpec();
     spec.faction = faction;
     spec.records = records;
@@ -1258,6 +1299,79 @@ public class MMJobs extends MMJobsBase {
         this.Finish(game, book, MMEndFailed());
       }
     }
+  }
+
+  // The stranded family: found once V is close, then walking with V (a bodyguard on Cyberbane's level 5) until the storm
+  // blows over or an hour has passed. Picked up before a load, they are gone with it: nobody's fault.
+  private func RunStranded(game: GameInstance, book: ref<MMJobBook>, now: Float) -> Void {
+    if book.State() != MMJobAccepted() || book.PointCount() == 0 {
+      return;
+    }
+    let at = book.Point(0);
+    if !this.m_started {
+      if book.Engaged() {
+        this.Finish(game, book, MMEndLost());
+        return;
+      }
+      this.m_started = true;
+      this.m_pin = MMPin(game, n"CyberbaneMadmax-Pin-Stranded", n"CyberbaneMadmax-PinWhy-Stranded", at, 0.0);
+    }
+    if this.m_person == 0 {
+      if now > book.Until() {
+        this.Finish(game, book, book.Promised() ? MMEndBroken() : MMEndLost());
+        return;
+      }
+      if Vector4.Distance(this.VPos(game), at) <= MMConfig.StrandedReach() {
+        this.m_person = MMRequestEscort(game, MMExodusPerson(false, RandRange(0, 2)), false);
+        if this.m_person <= 0 {
+          this.m_person = 0;   // Cyberbane couldn't send them yet: asked again on the next tick
+          return;
+        }
+        book.SetEngaged();
+        this.m_pickedAt = now;
+        if this.m_pin > 0 {
+          CyberbaneAPI.Unpin(game, this.m_pin);
+          this.m_pin = 0;
+        }
+      }
+      return;
+    }
+    let alive = CyberbaneAPI.GroupAlive(game, this.m_person);
+    if alive > 0 {
+      this.m_personSeen = true;
+    } else {
+      // Fallen once they were with V; or never placed at all, which is nobody's fault.
+      if this.m_personSeen {
+        this.Finish(game, book, MMEndFailed());
+      } else {
+        if now - this.m_pickedAt > MMConfig.StrandedNoShow() {
+          this.Finish(game, book, MMEndLost());
+        }
+      }
+      return;
+    }
+    // Left behind: they stopped following once V went too far.
+    if !MMEscortActive(game, this.m_person) {
+      this.Finish(game, book, MMEndFailed());
+      return;
+    }
+    if !MMInSandstorm(game) || now - this.m_pickedAt >= MMConfig.StrandedHoldSeconds() {
+      this.Finish(game, book, MMEndKept());
+    }
+  }
+
+  // Convoy law: the raiders who hit a convoy V rode with are down. Each of V's kills the convoy's own people saw counts
+  // as protecting the family; what nobody saw counts for nothing with the elders.
+  public func ConvoyLaw(game: GameInstance, group: Int32) -> Void {
+    let bodies: array<EntityID>;
+    CyberbaneAPI.GroupBodies(game, group, bodies);
+    let seen = MMWitnessedKills(game, bodies);
+    if seen <= 0 {
+      return;
+    }
+    let worth = MinF(Cast<Float>(seen) * MMConfig.ConvoyLawPerKill(), MMConfig.ConvoyLawMax());
+    CyberbaneAPI.AdjustStanding(game, n"Aldecaldos", worth, n"CyberbaneMadmax-History-ConvoyLaw");
+    MMLog.Info(s"Convoy law: \(seen) of V's kills were seen by the convoy's people.");
   }
 
   public func NoteWraithKill() -> Void {
@@ -1399,6 +1513,9 @@ public class MMJobs extends MMJobsBase {
       this.AllNations(game, MMConfig.CampHeldNations());
       CyberbaneAPI.DropLoot(game, book.Point(0), 2);   // something from the camp's stores
     }
+    if kind == MMJobStranded() {
+      MMPay(game, MMConfig.StrandedPay());
+    }
     if MMJobIsHaul(kind) {
       MMPay(game, this.HaulPayOf(kind));
       CyberbaneAPI.AdjustStanding(game, n"Aldecaldos", 2.0, n"");   // the drivers were Aldecaldos
@@ -1427,6 +1544,7 @@ public class MMJobs extends MMJobsBase {
   }
 
   private func HaulPayOf(kind: Int32) -> Int32 {
+    if kind == MMJobStranded() { return MMConfig.StrandedPay(); }
     if kind == MMJobStorm() { return MMConfig.StormRunPay(); }
     if kind == MMJobBorder() { return MMConfig.BorderRunPay(); }
     if kind == MMJobExodus() { return MMConfig.ExodusPay(); }
@@ -1472,6 +1590,7 @@ public class MMJobs extends MMJobsBase {
       if kind == MMJobCamp() { return MMT(n"CyberbaneMadmax-End-CampKept"); }
       if kind == MMJobStar() { return MMT(n"CyberbaneMadmax-End-StarKept"); }
       if kind == MMJobBorder() { return MMT(n"CyberbaneMadmax-End-BorderKept"); }
+      if kind == MMJobStranded() { return MMT(n"CyberbaneMadmax-End-StrandedKept"); }
       if kind == MMJobExodus() { return MMT(n"CyberbaneMadmax-End-ExodusKept"); }
       if kind == MMJobFields() { return MMT(n"CyberbaneMadmax-End-FieldsKept"); }
       if MMJobIsHaul(kind) { return MMT(n"CyberbaneMadmax-End-HaulKept"); }
@@ -1505,6 +1624,9 @@ public class MMJobs extends MMJobsBase {
     }
     this.m_person = 0;
     this.m_personSeen = false;
+    this.m_pickedAt = 0.0;
+    this.m_ambushSeen = false;
+    this.m_lawDone = false;
     if this.m_pin > 0 {
       CyberbaneAPI.Unpin(game, this.m_pin);
     }
@@ -1605,8 +1727,11 @@ public class MMJobs extends MMJobsBase {
         }
         // Never over a job question still waiting in the same thread.
         let busy = book.State() == MMJobOffered() && MMOffererNation(book.Offerer()) == i;
-        if !busy && (code.AskedAt(i) <= 0.0 || now - code.AskedAt(i) > MMConfig.ShareAskGap()) {
+        let sys = MMSystem.Get(game);
+        if !busy && (code.AskedAt(i) <= 0.0 || now - code.AskedAt(i) > MMConfig.ShareAskGap()) && IsDefined(sys)
+           && sys.MayOffer(game) {
           code.SetAskedAt(i, now);
+          sys.NoteOffer(game);
           let options: array<String>;
           ArrayPush(options, MMT(n"CyberbaneMadmax-Share-Pay"));
           ArrayPush(options, MMT(n"CyberbaneMadmax-Share-Later"));
@@ -1773,7 +1898,8 @@ public class MMJobs extends MMJobsBase {
                                                             IntToString(book.Done(MMJobHaul()) + book.Done(MMJobStorm())
                                                                         + book.Done(MMJobBorder()) + book.Done(MMJobExodus())),
                                                             IntToString(book.Done(MMJobHunt())), IntToString(book.Done(MMJobClaim())),
-                                                            IntToString(book.Done(MMJobRansom())), IntToString(book.Done(MMJobFields()))]));
+                                                            IntToString(book.Done(MMJobRansom()) + book.Done(MMJobStranded())),
+                                                            IntToString(book.Done(MMJobFields()))]));
     }
     let actions: array<String>;
     if owed > 0 {
@@ -1996,11 +2122,16 @@ public class MMJobs extends MMJobsBase {
     if StrLen(MMCrewJoinBlocked(game, record)) > 0 {
       return;   // no room in V's crew, or Cyberbane can't take one in: asked again later
     }
+    let sys = MMSystem.Get(game);
+    if !IsDefined(sys) || !sys.MayOffer(game) {
+      return;
+    }
     let options: array<String>;
     ArrayPush(options, MMT(n"CyberbaneMadmax-Answer-KinYes"));
     ArrayPush(options, MMT(n"CyberbaneMadmax-Answer-KinNo"));
     if CyberbaneAPI.AskPriced(game, MMAldecaldosSender(), MMT(n"CyberbaneMadmax-Kin-Ask"), options, 0, MMTokenKin(), this.m_answers) {
       clan.SetKinOffered();
+      sys.NoteOffer(game);
     }
   }
 

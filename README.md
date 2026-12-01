@@ -65,6 +65,8 @@ time. Saying yes is a promise.
 - **Road warlords:** a raffen warlord holds a toll on a Badlands road for a week, as a Rival in a stronghold. Break it,
   and the Badlands are the nations' until the next one comes.
 - **Salvage and stories:** a wreck you hold is goods to sell, and what you do out here becomes a story the street tells.
+- **Convoy law:** with a truck or a caravan, the kills its people see you make count with the clan.
+- **Storms:** raiders strike closer in the dust, and a family stranded in a sandstorm may need bringing in.
 
 ### The Nomad Relay
 

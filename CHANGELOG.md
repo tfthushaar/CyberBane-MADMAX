@@ -25,6 +25,10 @@ your crew and road warlords with 2.9.0.
 - **Salvage is goods.** A wreck you held is goods to sell through Cyberbane's own talk; the corporation that lost it buys
   it back cheap, and its enemies pay well.
 - **Stories on the road.** Broken tolls, border runs, field crews and kinship become headlines the street tells.
+- **Convoy law.** When the raiders who hit a truck or caravan you are with are down, every kill of yours the convoy's
+  people saw counts with the clan. What nobody saw counts for nothing.
+- **Storms.** In a sandstorm the raiders strike closer to a truck, and a family stranded in the dust may need bringing in
+  and keeping alive until it blows over.
 
 **New work on the road**
 - **Border runs.** The Jodes need a truck taken to the SoCal crossing, past Militech's company cars on the last stretch.
@@ -61,6 +65,7 @@ your crew and road warlords with 2.9.0.
 **Fitting into Cyberbane**
 - MADMAX starts nothing new while the story has the stage (a quest scene, or while you are down), as Cyberbane keeps
   quiet in quests. What is already under way goes on.
+- At most one offer or question an in-game hour from all of MADMAX, whoever is asking.
 - Its map pins say what they are and why they are there, like Cyberbane's own.
 - The heavy leading a camp raid's second wave shows on Cyberbane's health bar.
 - The Badlands are never held for the Nations while your own crew holds any part of them.
@@ -71,6 +76,7 @@ your crew and road warlords with 2.9.0.
   before that, the money comes straight back.
 - Switching MADMAX off now sends home everything it has out in the world (a fire, riders, a caravan) instead of
   leaving them standing.
+- A downed AV whose recovery team Cyberbane couldn't send no longer keeps asking for one.
 
 **Smaller changes**
 - The road's clocks stop when Cyberbane's do: during the story, a scene, or while you are down.

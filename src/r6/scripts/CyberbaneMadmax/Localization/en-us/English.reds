@@ -338,6 +338,13 @@ public class MMLocalizationEnUs extends ModLocalizationPackage {
     this.Text("CyberbaneMadmax-PinWhy-Claim", "A wreck to hold for the nation until its truck comes.");
     this.Text("CyberbaneMadmax-PinWhy-Caravan", "Aldecaldo cars between camps. Ride along if you like.");
     this.Text("CyberbaneMadmax-PinWhy-Fire", "Aldecaldos around a fire. Come and talk.");
+    this.Text("CyberbaneMadmax-Pin-Stranded", "Stranded family");
+    this.Text("CyberbaneMadmax-PinWhy-Stranded", "Their car died in the storm. Reach them and keep them with you until it blows over.");
+    this.Text("CyberbaneMadmax-Job-Stranded", "Stranded family");
+    // {0} a place name
+    this.Text("CyberbaneMadmax-Offer-Stranded", "A family's car died in the storm near {0}. They won't last out there on their own. Get to them and keep them with you until it blows over.");
+    this.Text("CyberbaneMadmax-End-StrandedKept", "They're in out of the dust. The family remembers who came for them. Here's something for your trouble.");
+    this.Text("CyberbaneMadmax-History-ConvoyLaw", "The convoy's people saw you put the raiders down.");
     this.Text("CyberbaneMadmax-Fire-AskNews", "What's the word from the nations?");
     this.Text("CyberbaneMadmax-Fire-AskShare", "I've come to pay the Share.");
     this.Text("CyberbaneMadmax-Fire-AskDogs", "Anybody riding out tonight?");
@@ -444,7 +451,7 @@ public class MMLocalizationEnUs extends ModLocalizationPackage {
     this.Text("CyberbaneMadmax-Settings-Ransoms", "Ransoms");
     this.Text("CyberbaneMadmax-Settings-Ransoms-Desc", "The raffen take somebody from a nomad camp. Pay what they ask, or go where they are holding them and bring them back. Pay once and they come back sooner.");
     this.Text("CyberbaneMadmax-Settings-Storms", "Sandstorms");
-    this.Text("CyberbaneMadmax-Settings-Storms-Desc", "In a sandstorm, camp raids come more often, corporate freight moves slower, and the Nations sometimes need a truck taken through it.");
+    this.Text("CyberbaneMadmax-Settings-Storms-Desc", "In a sandstorm, camp raids come more often, corporate freight moves slower, raiders strike closer to a truck, and the Nations sometimes need a truck taken through it. With Cyberbane 2.8.3, a family stranded in the storm may need bringing in.");
     this.Text("CyberbaneMadmax-Settings-JobBorder", "Border runs");
     this.Text("CyberbaneMadmax-Settings-JobBorder-Desc", "The Jodes need a truck taken to the SoCal crossing, past Militech's company cars. Offered near the crossing, and with Cyberbane 2.8.3 from anywhere in the Badlands once you have been out there.");
     this.Text("CyberbaneMadmax-Settings-JobExodus", "Ways out");

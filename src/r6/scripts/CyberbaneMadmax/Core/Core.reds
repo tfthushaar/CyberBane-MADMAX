@@ -143,14 +143,18 @@ public class MMCore extends MMCoreBase {
        && this.m_ticks >= MMConfig.HeadStartWaitTicks() {
       this.ApplyHeadStart(game, MMLifePath(game));
     }
-    if book.RaffenPending() > 0 || book.BloodPending() > 0 {
+    // While the story has the stage the word waits, as Cyberbane's own news does.
+    let quiet = MMStoryHolds(game);
+    if (book.RaffenPending() > 0 || book.BloodPending() > 0) && !quiet {
       this.m_quiet += 1;
       if this.m_quiet >= MMConfig.SettleQuietTicks() {
         this.SettleWord(game, book);
       }
     }
     if this.m_ticks % MMConfig.WatchEveryTicks() == 0 {
-      this.WatchBands(game, book);
+      if !quiet {
+        this.WatchBands(game, book);
+      }
       this.RefreshCard(game, book);
       this.BloodExpiry(game);
       if !this.m_cardOn && !MMSiteOn(game) {
