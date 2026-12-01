@@ -1082,6 +1082,17 @@ public class MMJobs extends MMJobsBase {
     }
     let where = CyberbaneAPI.ConvoyWhere(game, h);
     let near = Vector4.Distance(this.VPos(game), where) <= MMConfig.HaulAmbushReach();
+    // Met where it sets off, or not at all. Cyberbane puts a convoy's cars within a couple of metres of its route's
+    // height, which is only known at the route's points, so one caught further along a hilly road may never be put down.
+    // Not on the road soon after setting off: V wasn't there (a promise broken), or V was and Cyberbane couldn't place
+    // it (nobody's fault).
+    if outcome == CBConvoyOutcomeRunning() && state == CBConvoyPaper() && now > book.From() + MMConfig.ConvoyMeetSeconds() {
+      let there = book.PointCount() > 0 && Vector4.Distance(this.VPos(game), book.Point(0)) <= MMConfig.ConvoyMeetReach();
+      MMLog.Info(s"A convoy was not met where it set off (V there: \(there)); it goes on without V.");
+      CyberbaneAPI.ReleaseConvoy(game, h);
+      this.Finish(game, book, there ? MMEndLost() : (book.Promised() ? MMEndBroken() : MMEndLost()));
+      return;
+    }
     if outcome == CBConvoyOutcomeRunning() {
       if this.m_pin > 0 && state >= CBConvoyBoarding() {
         CyberbaneAPI.MovePin(game, this.m_pin, where);

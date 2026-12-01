@@ -77,6 +77,10 @@ your crew and road warlords with 2.9.0.
 - Switching MADMAX off now sends home everything it has out in the world (a fire, riders, a caravan) instead of
   leaving them standing.
 - A downed AV whose recovery team Cyberbane couldn't send no longer keeps asking for one.
+- Convoys and trucks are met where they set off. One you are not at goes on without you, a promise to meet it broken;
+  one you were there for but Cyberbane couldn't put on the road is nobody's fault. Before, a convoy chased along a hilly
+  road could stay out of sight and still count against you. With Cyberbane 2.9.1 their cars start on the road, never on
+  a footbridge or an overpass.
 
 **Smaller changes**
 - The road's clocks stop when Cyberbane's do: during the story, a scene, or while you are down.

@@ -84,7 +84,8 @@ one the clans hate, the nations treat you a band colder. What you do to a corpor
 ## Requirements
 
 - [Cyberbane](https://www.nexusmods.com/cyberpunk2077/mods/35847) **2.7.5** or later, with everything it needs
-  (RED4ext, redscript, Codeware). **Cyberbane 2.9.0** gives you everything: on older versions the newer parts stay off.
+  (RED4ext, redscript, Codeware). **Cyberbane 2.9.1** gives you everything (2.9.1 starts convoys on the road, never on
+  a footbridge or an overpass): on older versions the newer parts stay off.
   - 2.7.5: the nations, the road's work, the Nomad Code and caravans.
   - 2.8.1: border runs, Biotechnica Flats, ways out, kinship, titles, the bigger caravans, and the Corpo Expansion's
     signals.
@@ -108,8 +109,9 @@ MADMAX's own progress lives in your saves.
 
 - **Go out to the Badlands.** The first offer comes after a while, as a text with answers in the thread. The time and
   the place are in the text and on your map.
-- **Convoys and trucks** set off from the named place at the named time: be there. Stop a convoy any way you like. Stay
-  near a truck you ride with until it gets where it is going.
+- **Convoys and trucks** set off from the named place at the named time: be there. One you are not at when it sets off
+  goes on without you, and a promise to meet it is broken. Stop a convoy any way you like. Stay near a truck you ride
+  with until it gets where it is going.
 - **Camps, downed AVs, field crews and ransoms:** get there by the time on your map.
 - **Paying:** answer the text, press the button on the Hub or the Nomad Relay, or pay at the Fire. Pay one way and then
   answer the old text anyway, and nothing is taken twice.
