@@ -73,6 +73,15 @@ public class MMJobs extends MMJobsBase {
   private let m_fields: ref<MMFieldsHandler>;
   private let m_caravans: ref<MMCaravans>;
   private let m_titles: ref<MMTitlesBase>;
+  private let m_fire: ref<MMFireBase>;
+  private let m_family: ref<MMFamilyBase>;
+  // MADMAX and Cyberbane both on at the last tick: switched off, whatever MADMAX has in the world stands down once.
+  private let m_live: Bool;
+  // Somebody on their way out walking with V (an Exodus haul, API level 5), and whether they have been in the world.
+  private let m_person: Int32;
+  private let m_personSeen: Bool;
+  // Tonight's Exodus is somebody the Corpo Expansion let go, rather than a family in trouble.
+  private let m_exodusFromCorpo: Bool;
   private let m_card: ref<CBHubCardSpec>;
   private let m_ticks: Int32;
   // This session's part of the current job: whether its world part was asked for, and Cyberbane's handles.
@@ -98,6 +107,10 @@ public class MMJobs extends MMJobsBase {
   // Internship, whether its meeting is on, and whether the next black box goes cheap with MetaCorp. A load starts it again.
   private let m_corpoTier: array<Int32>;
   private let m_internWith: array<CName>;
+  // V's rung of a corporation's stock (Corpo/Board), and whether the Corpo Expansion has said so this session.
+  private let m_boardCorp: array<CName>;
+  private let m_boardRung: array<Int32>;
+  private let m_boardKnown: Bool;
   private let m_corpoMeeting: Bool;
   private let m_boxCold: Bool;
   // A corporation's whistleblower the Corpo Expansion says needs out of the city (Corpo/Exodus), n"" for none.
@@ -113,6 +126,9 @@ public class MMJobs extends MMJobsBase {
   public func Start(game: GameInstance) -> Void {
     ArrayClear(this.m_corpoTier);
     ArrayClear(this.m_internWith);
+    ArrayClear(this.m_boardCorp);
+    ArrayClear(this.m_boardRung);
+    this.m_boardKnown = false;
     this.m_corpoMeeting = false;
     this.m_boxCold = false;
     this.m_slainWait = 0;
@@ -135,6 +151,10 @@ public class MMJobs extends MMJobsBase {
       this.m_fields = new MMFieldsHandler();
       this.m_fields.jobs = this;
       this.m_titles = MMMakeTitles();
+      this.m_fire = MMMakeFire();
+      this.m_fire.jobs = this;
+      this.m_family = MMMakeFamily();
+      this.m_family.jobs = this;
       this.m_caravans = new MMCaravans();
       this.m_caravans.jobs = this;
     }
@@ -144,6 +164,9 @@ public class MMJobs extends MMJobsBase {
     CyberbaneAPI.RegisterEventKind(game, MMEventRansom(), this.m_ransom, n"CyberbaneMadmax-Event-Ransom");
     CyberbaneAPI.RegisterEventKind(game, MMEventFields(), this.m_fields, n"CyberbaneMadmax-Event-Fields");
     this.m_titles.Register(game);
+    this.m_fire.Start(game);
+    this.m_family.Start(game);
+    this.m_live = true;
     this.MakeCard(game);
     MMLog.Info("The road's work is on.");
   }
@@ -151,12 +174,25 @@ public class MMJobs extends MMJobsBase {
   public func Stop(game: GameInstance) -> Void {
     this.ReleaseWorld(game);
     this.m_caravans.Release(game);
+    this.m_fire.Stop(game);
+    this.m_family.Stop(game);
     CyberbaneAPI.UnregisterListener(game, this.m_listener);
+  }
+
+  // Switched off: the job's people and pin, a caravan, the Fire and its riders go the safe way. A job still on the books
+  // asks Cyberbane again, or ends as nobody's fault, once MADMAX is back on.
+  private func StandDown(game: GameInstance) -> Void {
+    this.ReleaseWorld(game);
+    this.m_caravans.Release(game);
+    this.m_fire.Stop(game);
+    MMLog.Info("MADMAX or Cyberbane was switched off: everything of MADMAX's in the world stood down.");
   }
 
   public func Reset(game: GameInstance) -> Void {
     this.ReleaseWorld(game);
     this.m_caravans.Release(game);
+    this.m_fire.Stop(game);
+    this.m_fire.Start(game);
     this.m_boxOpen = false;
   }
 
@@ -187,7 +223,15 @@ public class MMJobs extends MMJobsBase {
     CyberbaneAPI.SetEventKindOn(game, MMEventFields(), on && s.jobFields);
     this.LootTick(game);
     if !s.enabled || !CyberbaneAPI.IsEnabled() {
+      if this.m_live {
+        this.m_live = false;
+        this.StandDown(game);
+      }
       return;
+    }
+    if !this.m_live {
+      this.m_live = true;
+      this.m_fire.Start(game);   // the Fire's lines back in street talk
     }
     if book.Kind() == MMJobNone() {
       this.MaybeOffer(game, book, s);
@@ -206,6 +250,8 @@ public class MMJobs extends MMJobsBase {
       this.ColdTick(game);
       this.KinTick(game, s);
     }
+    this.m_fire.Tick(game);
+    this.m_family.Tick(game);
     if this.m_ticks % 30 == 17 {
       this.m_titles.Check(game);
     }
@@ -618,6 +664,7 @@ public class MMJobs extends MMJobsBase {
     let text = IsNameValid(this.m_exodusCorp)
       ? MMTf(n"CyberbaneMadmax-Offer-ExodusCorpo", [MMT(MMCorpNameKey(corp)), startName, CyberbaneAPI.ClockWord(from), endName])
       : MMTf(n"CyberbaneMadmax-Offer-Exodus", [startName, CyberbaneAPI.ClockWord(from), endName]);
+    this.m_exodusFromCorpo = IsNameValid(this.m_exodusCorp);
     this.m_exodusCorp = n"";
     this.Ask(game, book, text, n"CyberbaneMadmax-Answer-Ride", n"CyberbaneMadmax-Answer-Out");
     MMLog.Info(s"Offered an Exodus haul (pursued by corp \(corp)).");
@@ -774,7 +821,7 @@ public class MMJobs extends MMJobsBase {
   }
 
   // After a stopped convoy: hold the wreck for the nation until its truck comes.
-  private func MaybeClaim(game: GameInstance, offerer: Int32, at: Vector4) -> Void {
+  private func MaybeClaim(game: GameInstance, offerer: Int32, at: Vector4, corp: Int32) -> Void {
     let book = MMJobBook.Get(game);
     let s = this.S(game);
     if !IsDefined(book) || !s.claims || MMOffererNation(offerer) < 0 || RandF() >= MMConfig.ClaimChance() {
@@ -782,6 +829,7 @@ public class MMJobs extends MMJobsBase {
     }
     let now = MMRoadNow(game);
     book.Begin(MMJobClaim(), offerer, now, now, now + MMConfig.ClaimSeconds());
+    book.SetCorp(corp);
     book.AddPoint(at);
     this.Ask(game, book, MMT(n"CyberbaneMadmax-Offer-Claim"), n"CyberbaneMadmax-Answer-Hold", n"CyberbaneMadmax-Answer-CantStay");
     MMLog.Info("Offered a salvage claim.");
@@ -854,6 +902,9 @@ public class MMJobs extends MMJobsBase {
       this.KinAnswered(game, choice);
       return false;
     }
+    if this.m_family.Answered(game, token, choice) {
+      return false;
+    }
     if !IsDefined(book) || token != book.Serial() || book.State() != MMJobOffered() {
       return false;   // an old question, for a job already over
     }
@@ -912,6 +963,7 @@ public class MMJobs extends MMJobsBase {
     // A question nobody answered: an event goes ahead unpromised, anything else is withdrawn.
     if book.State() == MMJobOffered() && MMRoadNow(game) - book.OfferedAt() > MMConfig.JobAnswerWait() {
       if MMJobIsEvent(kind) {
+        MMSettleAsk(game, kind == MMJobRansom() ? MMAldecaldosSender() : MMOffererSender(book.Offerer()), book.Serial());
         book.SetState(MMJobAccepted());
         book.SetPromised(false);
       } else {
@@ -1002,6 +1054,11 @@ public class MMJobs extends MMJobsBase {
         if near && state >= CBConvoyDriving() {
           this.m_nearTicks += 1;
         }
+        if book.Kind() == MMJobExodus() && this.PersonLost(game, near, state) {
+          CyberbaneAPI.ReleaseConvoy(game, h);
+          this.Finish(game, book, MMEndFailed());
+          return;
+        }
         if this.m_ambush == 0 && near && state == CBConvoyDriving() {
           this.HaulAmbush(game, book, where, h);
         }
@@ -1020,12 +1077,16 @@ public class MMJobs extends MMJobsBase {
         this.ConvoyBrokenWord(game, book.Corp());
         this.QueueLoot(where, MMCorpLootTier(book.Corp()));
         this.Finish(game, book, MMEndKept());
-        this.MaybeClaim(game, offerer, where);
+        this.MaybeClaim(game, offerer, where, book.Corp());
       }
       return;
     }
     if outcome == CBConvoyOutcomeArrived() {
       if haul {
+        if book.Kind() == MMJobExodus() && this.m_personSeen && CyberbaneAPI.GroupAlive(game, this.m_person) == 0 {
+          this.Finish(game, book, MMEndFailed());
+          return;
+        }
         this.Finish(game, book, this.m_nearTicks >= MMConfig.HaulNearTicks() ? MMEndKept() : (book.Promised() ? MMEndBroken() : MMEndLost()));
       } else {
         this.Finish(game, book, book.Engaged() ? MMEndFailed() : (book.Promised() ? MMEndBroken() : MMEndLost()));
@@ -1037,6 +1098,25 @@ public class MMJobs extends MMJobsBase {
       return;
     }
     this.Finish(game, book, MMEndLost());   // released, or a handle Cyberbane no longer knows
+  }
+
+  // The one on their way out joins V once V is with the truck, as a bodyguard would on Cyberbane's level 5; before that
+  // they ride in the back. True once they were in the world and have fallen.
+  private func PersonLost(game: GameInstance, near: Bool, state: Int32) -> Bool {
+    if this.m_person == 0 && near && state >= CBConvoyBoarding() {
+      this.m_person = MMRequestEscort(game, MMExodusPerson(this.m_exodusFromCorpo, RandRange(0, 2)), false);
+      if this.m_person <= 0 {
+        this.m_person = -1;   // in the back of the truck, as before level 5
+      }
+    }
+    if this.m_person <= 0 {
+      return false;
+    }
+    if CyberbaneAPI.GroupAlive(game, this.m_person) > 0 {
+      this.m_personSeen = true;
+      return false;
+    }
+    return this.m_personSeen;
   }
 
   // Who hits a truck V rides with: the raffen on a haul or a Storm Run; the corporation's people on somebody's way out;
@@ -1161,7 +1241,10 @@ public class MMJobs extends MMJobsBase {
     if now >= book.Until() {
       let scavLeft = this.m_scav > 0 ? CyberbaneAPI.GroupAlive(game, this.m_scav) : 0;
       if scavLeft == 0 {
-        CyberbaneAPI.DropLoot(game, at, MMConfig.ClaimLootTier());
+        // The nation's truck takes its share; the rest is goods V can sell, the corporation buying it back cheap.
+        if !MMGiveGoods(game, this.CorpFaction(book.Corp()), MMConfig.ClaimGoodsWorth()) {
+          CyberbaneAPI.DropLoot(game, at, MMConfig.ClaimLootTier());
+        }
         this.Finish(game, book, MMEndKept());
         return;
       }
@@ -1181,6 +1264,7 @@ public class MMJobs extends MMJobsBase {
     let book = MMJobBook.Get(game);
     let slain = Equals(kind, n"Slain");
     let byV = Equals(kind, n"SlainByV");
+    this.m_family.NoteRival(game, rivalId, kind);
     if byV && Equals(CyberbaneAPI.RivalFaction(game, rivalId), n"Wraiths") {
       let clan = MMClanBook.Get(game);
       if IsDefined(clan) {
@@ -1245,6 +1329,9 @@ public class MMJobs extends MMJobsBase {
   private func Finish(game: GameInstance, book: ref<MMJobBook>, end: Int32) -> Void {
     let kind = book.Kind();
     let offerer = book.Offerer();
+    if book.State() == MMJobOffered() {
+      MMSettleAsk(game, kind == MMJobRansom() ? MMAldecaldosSender() : MMOffererSender(offerer), book.Serial());
+    }
     let faction = MMOffererFaction(offerer);
     let nation = MMOffererNation(offerer);
     let code = MMCodeBook.Get(game);
@@ -1302,6 +1389,7 @@ public class MMJobs extends MMJobsBase {
       code.AddOwed(nation, RoundF(Cast<Float>(MMCorpCargoValue(book.Corp())) * MMConfig.ShareFraction()), MMRoadNow(game));
     }
     if kind == MMJobCamp() {
+      this.m_fire.CampHeld(game, book.Point(0));
       this.AllNations(game, MMConfig.CampHeldNations());
       CyberbaneAPI.DropLoot(game, book.Point(0), 2);   // something from the camp's stores
     }
@@ -1311,6 +1399,7 @@ public class MMJobs extends MMJobsBase {
     }
     if kind == MMJobBorder() {
       MMEmit(game, n"Madmax/BorderRun", n"Militech", 1);
+      MMHeadline(game, n"CyberbaneMadmax-Headline-Border", n"Jodes");
     }
     if kind == MMJobFields() {
       this.FieldsBroken(game, book);
@@ -1349,6 +1438,7 @@ public class MMJobs extends MMJobsBase {
       CyberbaneAPI.AdjustStanding(game, n"Petrochem", MMConfig.FieldsPetrochem(), n"CyberbaneMadmax-History-FieldsPetrochem");
     }
     MMEmit(game, n"Madmax/FieldsBurned", n"Biotechnica", RandRange(3, 9));
+    MMHeadline(game, n"CyberbaneMadmax-Headline-Fields", n"Thelas");
   }
 
   private func AllNations(game: GameInstance, delta: Float) -> Void {
@@ -1404,6 +1494,11 @@ public class MMJobs extends MMJobsBase {
     if this.m_scav > 0 {
       CyberbaneAPI.ReleaseGroup(game, this.m_scav);
     }
+    if this.m_person > 0 {
+      MMReleaseEscort(game, this.m_person);
+    }
+    this.m_person = 0;
+    this.m_personSeen = false;
     if this.m_pin > 0 {
       CyberbaneAPI.Unpin(game, this.m_pin);
     }
@@ -1457,6 +1552,9 @@ public class MMJobs extends MMJobsBase {
     let corpId = MMCorpSignalId(this.m_boxCorp);
     if choice == 0 {
       let gain = this.m_boxCold ? MMConfig.BoxChosen() * MMConfig.BoxColdShare() : MMConfig.BoxChosen();
+      if this.BoardRung(MMCorpSignalId(this.m_boxCorp)) >= MMConfig.BoardRung() {
+        gain *= MMConfig.BoxBoardShare();
+      }
       this.m_boxCold = false;
       CyberbaneAPI.AdjustStanding(game, meta, gain, n"CyberbaneMadmax-History-BoxMeta");
       MMEmit(game, n"Madmax/BlackBox", corpId, 1);
@@ -1555,6 +1653,7 @@ public class MMJobs extends MMJobsBase {
     while i < MMNationCount() {
       if code.Owed(i) > 0 {
         this.SharePaid(game, code, i);
+        MMSettleAsk(game, MMNationSender(i), MMTokenShare() + i);
       }
       i += 1;
     }
@@ -1613,8 +1712,22 @@ public class MMJobs extends MMJobsBase {
     p.subtitle = this.m_card.subtitle;
     p.lines = this.m_card.lines;
     p.actions = this.m_card.actions;
+    let corp = this.JobCorp(book);
+    if IsNameValid(corp) {
+      ArrayPush(p.links, MMTf(n"CyberbaneMadmax-Site-PartnerLink", [MMCorpLabel(corp)]));
+      ArrayPush(p.linkTo, MMPartnerNetAddress(corp));
+    }
     this.RefreshCard(game, book);   // the Hub's own card back as the Hub shows it
     return p;
+  }
+
+  // The corporation the job on the road is against, n"" for none.
+  private func JobCorp(book: ref<MMJobBook>) -> CName {
+    let kind = book.Kind();
+    if kind == MMJobConvoy() || kind == MMJobStar() || kind == MMJobBorder() || kind == MMJobFields() {
+      return MMCorpSignalId(book.Corp());
+    }
+    return n"";
   }
 
   public func SiteAction(game: GameInstance, action: Int32) -> Void {
@@ -1678,6 +1791,10 @@ public class MMJobs extends MMJobsBase {
   // ---- What the Corpo Expansion says (API level 3) ------------------------------------------------------------
 
   public func NoteSignal(game: GameInstance, name: CName, faction: CName, value: Int32) -> Void {
+    if StrBeginsWith(NameToString(name), "Cyberbane/") {
+      this.m_family.NoteSignal(game, name, faction, value);
+      return;
+    }
     let corp = MMCorpOfSignal(faction);
     if Equals(name, n"Corpo/Meeting") {
       this.m_corpoMeeting = value == 1;
@@ -1687,6 +1804,17 @@ public class MMJobs extends MMJobsBase {
     if Equals(name, n"Corpo/Exodus") && value == 1 {
       this.m_exodusCorp = faction;
       MMLog.Info(s"The Corpo Expansion has somebody who needs out of the city (\(NameToString(faction))).");
+      return;
+    }
+    if Equals(name, n"Corpo/Board") && IsNameValid(faction) {
+      let k = ArrayFindFirst(this.m_boardCorp, faction);
+      if k < 0 {
+        ArrayPush(this.m_boardCorp, faction);
+        ArrayPush(this.m_boardRung, value);
+      } else {
+        this.m_boardRung[k] = value;
+      }
+      this.m_boardKnown = true;
       return;
     }
     // Only the four corporations with freight on the road have a convoy to make heavier.
@@ -1712,7 +1840,8 @@ public class MMJobs extends MMJobsBase {
       this.m_internKnown = true;
       let clan = MMClanBook.Get(game);
       // Told once, when it starts: a session's first word about a program already running is not news.
-      if !was && this.AnyInternship() && this.S(game).texts && IsDefined(clan) && clan.ColdUntil() <= 0.0 {
+      if !was && this.AnyInternship() && this.S(game).texts && IsDefined(clan)
+         && clan.ColdMask() != MMAllNationsMask() {
         CyberbaneAPI.SendAside(game, MMAldecaldosSender(), MMT(n"CyberbaneMadmax-Corpo-ColdShoulder"));
       }
       this.ColdTick(game);
@@ -1732,6 +1861,23 @@ public class MMJobs extends MMJobsBase {
     return this.m_corpoMeeting;
   }
 
+  public func WorldBusy() -> Bool {
+    return this.m_started;
+  }
+
+  public func Family() -> ref<MMFamilyBase> {
+    return this.m_family;
+  }
+
+  public func AnswerListener() -> ref<MMAnswers> {
+    return this.m_answers;
+  }
+
+  private func BoardRung(corp: CName) -> Int32 {
+    let k = ArrayFindFirst(this.m_boardCorp, corp);
+    return k >= 0 && k < ArraySize(this.m_boardRung) ? this.m_boardRung[k] : 0;
+  }
+
   private func AnyInternship() -> Bool {
     let with = this.m_internWith;
     return ArraySize(with) > 0;
@@ -1743,20 +1889,41 @@ public class MMJobs extends MMJobsBase {
 
   // ---- The cold shoulder, while V works for a corporation ------------------------------------------------------
 
-  // Each nation acts a band colder for as long as any Internship runs, without V's earned standing moving. A layer lasts a
-  // day and is renewed while the program runs, so one nobody renews runs out on its own; and it is taken off as soon as
-  // the program ends, after a load as well, since its handles are kept. Until the Corpo Expansion has spoken this session
-  // nothing is known, so nothing is changed.
+  // Which nations keep V at arm's length, a bit each: all of them while any Internship runs, and the one that hates a
+  // corporation most while V sits on that corporation's board.
+  private func ColdWanted(game: GameInstance) -> Int32 {
+    if !this.S(game).nations {
+      return 0;
+    }
+    if this.AnyInternship() {
+      return MMAllNationsMask();
+    }
+    let mask = 0;
+    let i = 0;
+    while i < MMNationCount() {
+      if this.BoardRung(MMNationHates(i)) >= MMConfig.BoardRung() {
+        mask += MMNationBit(i);
+      }
+      i += 1;
+    }
+    return mask;
+  }
+
+  // Each cold nation acts a band colder, without V's earned standing moving. A layer lasts a day and is renewed while the
+  // reason holds, so one nobody renews runs out on its own; and it comes off as soon as the reason ends, after a load as
+  // well, since its handles are kept. Nothing changes until the Corpo Expansion has spoken this session and had a minute
+  // to say everything it says once a session.
   private func ColdTick(game: GameInstance) -> Void {
     let clan = MMClanBook.Get(game);
-    if !IsDefined(clan) || !this.m_internKnown {
+    if !IsDefined(clan) || !(this.m_internKnown || this.m_boardKnown) || this.m_ticks < 30 {
       return;
     }
     let held = clan.ColdLayers();
+    let had = clan.ColdMask();
+    let want = this.ColdWanted(game);
     let now = MMGameSeconds(game);
-    let on = this.AnyInternship() && this.S(game).nations;
-    if !on {
-      if clan.ColdUntil() > 0.0 {
+    if want == 0 {
+      if had != 0 || clan.ColdUntil() > 0.0 {
         for h in held {
           MMRemoveLayer(game, h);
         }
@@ -1765,7 +1932,8 @@ public class MMJobs extends MMJobsBase {
       }
       return;
     }
-    if ArraySize(held) > 0 && now < clan.ColdUntil() - (MMConfig.ColdShoulderSeconds() - MMConfig.ColdShoulderRenew()) {
+    if want == had && ArraySize(held) > 0
+       && now < clan.ColdUntil() - (MMConfig.ColdShoulderSeconds() - MMConfig.ColdShoulderRenew()) {
       return;
     }
     for h in held {
@@ -1773,15 +1941,23 @@ public class MMJobs extends MMJobsBase {
     }
     let until = now + MMConfig.ColdShoulderSeconds();
     let handles: array<Int32>;
+    let texts = this.S(game).texts;
     let i = 0;
     while i < MMNationCount() {
-      let h = MMAddLayer(game, MMNationAt(i), MMConfig.ColdShoulderDelta(), until, n"CyberbaneMadmax-History-ColdShoulder");
-      if h > 0 {
-        ArrayPush(handles, h);
+      let bit = MMNationBit(i);
+      if MMMaskHas(want, bit) {
+        let h = MMAddLayer(game, MMNationAt(i), MMConfig.ColdShoulderDelta(), until, n"CyberbaneMadmax-History-ColdShoulder");
+        if h > 0 {
+          ArrayPush(handles, h);
+        }
+        // A board seat is said by the nation it offends, once; an Internship by the camp, when it starts.
+        if !MMMaskHas(had, bit) && !this.AnyInternship() && texts {
+          CyberbaneAPI.SendAside(game, MMNationSender(i), MMTf(n"CyberbaneMadmax-Corpo-BoardCold", [MMCorpLabel(MMNationHates(i))]));
+        }
       }
       i += 1;
     }
-    clan.SetCold(handles, until);
+    clan.SetCold(handles, until, want);
   }
 
   // ---- Kin of the Aldecaldos ---------------------------------------------------------------------------------
@@ -1845,6 +2021,8 @@ public class MMJobs extends MMJobsBase {
       if IsDefined(clan) {
         clan.ClearKinOffered();   // asked again once there is room
       }
+    } else {
+      this.m_family.KinJoined(game, id);
     }
     if this.S(game).texts {
       CyberbaneAPI.SendAside(game, MMAldecaldosSender(), id > 0 ? MMTf(n"CyberbaneMadmax-Kin-Joined", [name])

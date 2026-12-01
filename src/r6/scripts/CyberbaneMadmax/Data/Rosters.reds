@@ -43,6 +43,15 @@ public func MMCorpOfSignal(faction: CName) -> Int32 {
   return -1;
 }
 
+// Any corporation a signal names, by its own name: the four with freight on the road, and Petrochem.
+public func MMCorpLabel(corp: CName) -> String {
+  let i = MMCorpOfSignal(corp);
+  if i >= 0 {
+    return MMT(MMCorpNameKey(i));
+  }
+  return Equals(corp, n"Petrochem") ? MMT(n"CyberbaneMadmax-Corp-Petrochem") : NameToString(corp);
+}
+
 public func MMCorpNameKey(corp: Int32) -> CName {
   switch corp {
     case 0: return n"CyberbaneMadmax-Corp-Militech";
@@ -226,4 +235,27 @@ public func MMPursuerCorp(corp: CName) -> Int32 {
   if Equals(corp, n"Arasaka") { return MMCorpArasaka(); }
   if Equals(corp, n"KangTao") { return MMCorpKangTao(); }
   return MMCorpMilitech();
+}
+
+// Somebody on their way out of the city, walking with V to the truck: a corporate employee who can hold a pistol, or a
+// worker from a family in trouble.
+public func MMExodusPerson(corpo: Bool, roll: Int32) -> TweakDBID {
+  if corpo {
+    return roll % 2 == 0 ? t"Character.civilianguard_corporat_ranged1_ma" : t"Character.civilianguard_corporat_ranged1_wa";
+  }
+  return t"Character.civilianguard_service_worker_ranged1_ma";
+}
+
+// The corporation each nation hates most, as the Corpo Expansion has it too.
+public func MMNationHates(nation: Int32) -> CName {
+  switch nation {
+    case 1: return n"Arasaka";
+    case 3: return n"Biotechnica";
+    default: return n"Militech";
+  }
+}
+
+// A corporation's page on the Corpo Expansion's Partner Net site.
+public func MMPartnerNetAddress(corp: CName) -> String {
+  return "NETdir://partners.net/" + StrLower(NameToString(corp));
 }

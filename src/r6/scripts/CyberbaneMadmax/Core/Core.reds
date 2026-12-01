@@ -18,7 +18,7 @@ public class MMListener extends CBListener {
   public func OnSettled(game: GameInstance) -> Void {
     let c = this.core;
     if IsDefined(c) {
-      c.NoteSettled();
+      c.NoteSettled(game);
     }
   }
 
@@ -50,6 +50,19 @@ public class MMCoreAnswers extends CBApiAnswerListener {
     let price = IsDefined(clan) ? clan.TakeAsk(token) : 0;
     if !c.BloodAnswered(game, choice, paid) && paid {
       MMRefund(game, price, MMAldecaldosSender());
+    }
+  }
+}
+
+// Something a question was open for is settled another way: the question is taken back, so a late answer neither shows
+// nor costs anything. Where it can't be (no level 5, or a newer question in the thread), its price stays kept and pays V
+// back if V answers anyway.
+@if(ModuleExists("Cyberbane.Api"))
+public func MMSettleAsk(game: GameInstance, sender: CName, token: Int32) -> Void {
+  if MMWithdrawAsk(game, sender, token) {
+    let clan = MMClanBook.Get(game);
+    if IsDefined(clan) {
+      clan.TakeAsk(token);
     }
   }
 }
@@ -97,6 +110,7 @@ public class MMCore extends MMCoreBase {
     CyberbaneAPI.RegisterListener(game, this.m_listener);
     this.CheckPlaythrough(game);
     this.MakeCard(game);
+    this.ListNations(game);
     if !IsDefined(this.m_jobs) {
       this.m_jobs = MMMakeJobs();
     }
@@ -141,6 +155,7 @@ public class MMCore extends MMCoreBase {
       this.BloodExpiry(game);
       if !this.m_cardOn && !MMSiteOn(game) {
         this.MakeCard(game);   // the browser's extension was switched off: the card comes back to the Hub
+        this.ListNations(game);
       }
     }
   }
@@ -201,8 +216,20 @@ public class MMCore extends MMCoreBase {
     book.MarkSeen(epoch);
   }
 
-  public func NoteSettled() -> Void {
+  public func NoteSettled(game: GameInstance) -> Void {
     this.m_settled = true;
+    this.ListNations(game);
+  }
+
+  // With the Nomad Relay site on computers' browsers the nations are shown there, so they stay off the Gangs list.
+  // Cyberbane keeps that for the session only: said again whenever the world settles.
+  private func ListNations(game: GameInstance) -> Void {
+    let listed = !MMSiteOn(game);
+    let i = 0;
+    while i < MMNationCount() {
+      MMSetListed(game, MMNationAt(i), listed);
+      i += 1;
+    }
   }
 
   public func NoteReset(game: GameInstance, epoch: Int32) -> Void {
@@ -240,6 +267,10 @@ public class MMCore extends MMCoreBase {
     }
     if IsDefined(clan) {
       clan.Clear();
+    }
+    let family = MMFamilyBook.Get(game);
+    if IsDefined(family) {
+      family.Clear();
     }
     this.m_quiet = 0;
   }
@@ -445,6 +476,7 @@ public class MMCore extends MMCoreBase {
       return;
     }
     this.BloodAnswered(game, 0, true);
+    MMSettleAsk(game, MMAldecaldosSender(), MMTokenBlood());
   }
 
   private func BloodExpiry(game: GameInstance) -> Void {
@@ -454,6 +486,7 @@ public class MMCore extends MMCoreBase {
     }
     if MMRoadNow(game) - clan.BloodAt() > MMConfig.BloodDays() * MMConfig.SecondsPerDay() {
       clan.CloseBlood();
+      MMSettleAsk(game, MMAldecaldosSender(), MMTokenBlood());
       if this.S(game).texts {
         CyberbaneAPI.SendAside(game, MMAldecaldosSender(), MMT(n"CyberbaneMadmax-Blood-Lapsed"));
       }
@@ -588,6 +621,18 @@ public class MMCore extends MMCoreBase {
       ArrayPush(lines, MMT(n"CyberbaneMadmax-Site-Cold"));
     }
     ArrayPush(lines, MMTf(n"CyberbaneMadmax-Site-Ransoms", [IntToString(clan.RansomsPaid())]));
+    let family = MMFamilyBook.Get(game);
+    if IsDefined(family) {
+      if family.PyreDue() > 0.0 {
+        ArrayPush(lines, MMT(n"CyberbaneMadmax-Site-PyreDue"));
+      }
+      if family.Warlord() > 0 {
+        ArrayPush(lines, MMT(n"CyberbaneMadmax-Site-TollHeld"));
+      }
+      if family.TollsBroken() > 0 {
+        ArrayPush(lines, MMTf(n"CyberbaneMadmax-Site-TollsBroken", [IntToString(family.TollsBroken())]));
+      }
+    }
     ArrayPush(lines, MMT(n"CyberbaneMadmax-Site-TitlesHead"));
     ArrayPush(lines, MMTf(n"CyberbaneMadmax-Site-TitleCamps", [IntToString(jobs.Done(MMJobCamp())), IntToString(MMConfig.TitleCamps())]));
     ArrayPush(lines, MMTf(n"CyberbaneMadmax-Site-TitleConvoys", [IntToString(jobs.Done(MMJobConvoy())), IntToString(MMConfig.TitleConvoys())]));
@@ -628,6 +673,10 @@ public class MMCore extends MMCoreBase {
     ArrayPush(lines, MMTf(n"CyberbaneMadmax-Hub-BestMeans", [MMT(MMBandKey(best)), MMT(MMBandMeansKey(best))]));
     ArrayPush(lines, MMTf(n"CyberbaneMadmax-Hub-RoadLine", [IntToString(book.RaffenTotal()), IntToString(book.BloodTotal())]));
     ArrayPush(lines, MMTf(n"CyberbaneMadmax-Hub-CodeLine", [IntToString(kept), IntToString(failed), IntToString(broken)]));
+    let esteem = MMEsteem(game, n"Badlands");
+    if esteem >= 0.0 {
+      ArrayPush(lines, MMTf(n"CyberbaneMadmax-Hub-EsteemLine", [IntToString(RoundF(esteem))]));
+    }
     this.m_card.lines = lines;
     this.m_card.subtitle = MMTf(n"CyberbaneMadmax-Hub-NationsSubtitle", [MMT(MMBandKey(best))]);
     let colour = CBHubCardDim();

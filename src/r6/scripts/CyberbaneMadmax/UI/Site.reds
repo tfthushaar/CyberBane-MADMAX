@@ -4,6 +4,8 @@ module CyberbaneMadmax
 import BrowserExtension.Classes.*
 @if(ModuleExists("BrowserExtension.DataStructures"))
 import BrowserExtension.DataStructures.*
+@if(ModuleExists("BrowserExtension.System"))
+import BrowserExtension.System.*
 
 // The Nomad Relay: MADMAX's site on every computer's browser, through the Browser Extension Framework.
 // Its pages are MADMAX's own data (MMPage), drawn fresh each time one is opened and let go when the browser moves on.
@@ -33,6 +35,7 @@ public func MMSiteNavKey(page: Int32) -> CName {
 public class MMRelaySite extends BrowserEventsListener {
   private let m_page: Int32;
   private let m_address: String;
+  private let m_links: array<String>;
 
   public func Init(logic: ref<BrowserGameController>) {
     super.Init(logic);
@@ -115,7 +118,37 @@ public class MMRelaySite extends BrowserEventsListener {
       this.Hook(button, StringToName("mmact" + IntToString(k)));
       k += 1;
     }
+    // Another expansion's data stays on its own site: a link to it, only where that site is on this browser.
+    this.m_links = data.linkTo;
+    let n = Min(ArraySize(data.links), ArraySize(data.linkTo));
+    let l = 0;
+    while l < n {
+      if this.SiteHere(data.linkTo[l]) {
+        let link = this.Text(col, data.links[l], 44, n"Medium", MMSiteCyan());
+        link.SetMargin(new inkMargin(0.0, 20.0, 0.0, 0.0));
+        this.Hook(link, StringToName("mmlink" + IntToString(l)));
+      }
+      l += 1;
+    }
     return root;
+  }
+
+  private func SiteHere(address: String) -> Bool {
+    let device = this.m_deviceObject;
+    if !IsDefined(device) {
+      return false;
+    }
+    let sys = BrowserExtensionSystem.GetInstance(device);
+    if !IsDefined(sys) {
+      return false;
+    }
+    let sites = sys.GetSitesData(device);
+    for site in sites {
+      if StrLen(site.address) > 0 && StrBeginsWith(address, site.address) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private func Text(parent: ref<inkCompoundWidget>, text: String, size: Int32, style: CName, tint: HDRColor) -> ref<inkText> {
@@ -163,6 +196,12 @@ public class MMRelaySite extends BrowserEventsListener {
     later.address = this.m_address;
     if StrBeginsWith(name, "mmnav") {
       later.address = MMSiteAddressOf(StringToInt(StrAfterFirst(name, "mmnav"), 0));
+    } else if StrBeginsWith(name, "mmlink") {
+      let l = StringToInt(StrAfterFirst(name, "mmlink"), -1);
+      if l < 0 || l >= ArraySize(this.m_links) {
+        return false;
+      }
+      later.address = this.m_links[l];
     } else {
       if !StrBeginsWith(name, "mmact") {
         return false;

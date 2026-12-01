@@ -129,3 +129,20 @@ public func MMBandIntroKey(nation: Int32, band: Int32) -> CName {
     default: return n"CyberbaneMadmax-Intro-KnownThelas";
   }
 }
+
+// A nation as one bit of a set of them, kept in an Int32 (the cold shoulder's nations).
+public func MMNationBit(i: Int32) -> Int32 {
+  switch i {
+    case 0: return 1;
+    case 1: return 2;
+    case 2: return 4;
+    case 3: return 8;
+    default: return 0;
+  }
+}
+
+public func MMAllNationsMask() -> Int32 = 15
+
+public func MMMaskHas(mask: Int32, bit: Int32) -> Bool {
+  return bit > 0 && (mask / bit) % 2 == 1;
+}

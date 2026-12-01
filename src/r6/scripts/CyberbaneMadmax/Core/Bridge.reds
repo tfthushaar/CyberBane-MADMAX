@@ -219,6 +219,130 @@ public func MMJoinCrew(game: GameInstance, record: TweakDBID, name: String, loya
   return 0;
 }
 
+// ---- API level 5 ----------------------------------------------------------------------------------------------------
+
+// Takes back an open question in a contact's thread, so a late answer neither shows nor costs anything. False when it
+// can't (no such question waiting, or no level 5): the price kept for it then pays V back if V answers anyway.
+@if(ModuleExists("Cyberbane.Api5"))
+public func MMWithdrawAsk(game: GameInstance, sender: CName, token: Int32) -> Bool {
+  return CyberbaneAPI.WithdrawAsk(game, sender, token);
+}
+
+@if(!ModuleExists("Cyberbane.Api5"))
+public func MMWithdrawAsk(game: GameInstance, sender: CName, token: Int32) -> Bool {
+  return false;
+}
+
+// A faction kept off the Gangs list (MADMAX shows its nations on the Nomad Relay instead), or put back. Session only.
+@if(ModuleExists("Cyberbane.Api5"))
+public func MMSetListed(game: GameInstance, id: CName, listed: Bool) -> Void {
+  CyberbaneAPI.SetFactionListed(game, id, listed);
+}
+
+@if(!ModuleExists("Cyberbane.Api5"))
+public func MMSetListed(game: GameInstance, id: CName, listed: Bool) -> Void {
+}
+
+// One person walking with V on V's side: the group's handle, or 0.
+@if(ModuleExists("Cyberbane.Api5"))
+public func MMRequestEscort(game: GameInstance, record: TweakDBID, untilFightEnds: Bool) -> Int32 {
+  return CyberbaneAPI.RequestEscort(game, record, untilFightEnds);
+}
+
+@if(!ModuleExists("Cyberbane.Api5"))
+public func MMRequestEscort(game: GameInstance, record: TweakDBID, untilFightEnds: Bool) -> Int32 {
+  return 0;
+}
+
+@if(ModuleExists("Cyberbane.Api5"))
+public func MMEscortActive(game: GameInstance, handle: Int32) -> Bool {
+  return handle > 0 && CyberbaneAPI.EscortActive(game, handle);
+}
+
+@if(!ModuleExists("Cyberbane.Api5"))
+public func MMEscortActive(game: GameInstance, handle: Int32) -> Bool {
+  return false;
+}
+
+@if(ModuleExists("Cyberbane.Api5"))
+public func MMReleaseEscort(game: GameInstance, handle: Int32) -> Void {
+  if handle > 0 {
+    CyberbaneAPI.ReleaseEscort(game, handle);
+  }
+}
+
+@if(!ModuleExists("Cyberbane.Api5"))
+public func MMReleaseEscort(game: GameInstance, handle: Int32) -> Void {
+}
+
+// The Fire: Aldecaldos at a road camp at night, with lines of MADMAX's in street talk with them.
+@if(ModuleExists("Cyberbane.Api5"))
+public func MMMakeFire() -> ref<MMFireBase> {
+  return new MMFire();
+}
+
+@if(!ModuleExists("Cyberbane.Api5"))
+public func MMMakeFire() -> ref<MMFireBase> {
+  return new MMFireBase();
+}
+
+// ---- API level 6 ----------------------------------------------------------------------------------------------------
+
+// The family and the long road: kin in V's crew, road warlords, the Badlands held.
+@if(ModuleExists("Cyberbane.Api6"))
+public func MMMakeFamily() -> ref<MMFamilyBase> {
+  return new MMFamily();
+}
+
+@if(!ModuleExists("Cyberbane.Api6"))
+public func MMMakeFamily() -> ref<MMFamilyBase> {
+  return new MMFamilyBase();
+}
+
+// Goods V carries and sells through Cyberbane's talk, owned by whoever lost them. False where that can't be had.
+@if(ModuleExists("Cyberbane.Api6"))
+public func MMGiveGoods(game: GameInstance, owner: CName, worth: Int32) -> Bool {
+  return IsNameValid(owner) && CyberbaneAPI.GiveGoods(game, owner, worth);
+}
+
+@if(!ModuleExists("Cyberbane.Api6"))
+public func MMGiveGoods(game: GameInstance, owner: CName, worth: Int32) -> Bool {
+  return false;
+}
+
+// A story the street tells, kept in the History.
+@if(ModuleExists("Cyberbane.Api6"))
+public func MMHeadline(game: GameInstance, key: CName, faction: CName) -> Bool {
+  return CyberbaneAPI.FileHeadline(game, key, faction);
+}
+
+@if(!ModuleExists("Cyberbane.Api6"))
+public func MMHeadline(game: GameInstance, key: CName, faction: CName) -> Bool {
+  return false;
+}
+
+// A line said out loud by somebody in the world.
+@if(ModuleExists("Cyberbane.Api6"))
+public func MMSayAloud(game: GameInstance, speaker: EntityID, text: String) -> Bool {
+  return CyberbaneAPI.SayAloud(game, speaker, text);
+}
+
+@if(!ModuleExists("Cyberbane.Api6"))
+public func MMSayAloud(game: GameInstance, speaker: EntityID, text: String) -> Bool {
+  return false;
+}
+
+// What the people of a district think of V, 0 to 100; -1 where Cyberbane can't say.
+@if(ModuleExists("Cyberbane.Api6"))
+public func MMEsteem(game: GameInstance, district: CName) -> Float {
+  return CyberbaneAPI.Esteem(game, district);
+}
+
+@if(!ModuleExists("Cyberbane.Api6"))
+public func MMEsteem(game: GameInstance, district: CName) -> Float {
+  return -1.0;
+}
+
 // ---- Browser Extension Framework ----------------------------------------------------------------------------------
 
 // The Nomad Relay site is on every computer's browser: the Hub then keeps only what V needs on the road.

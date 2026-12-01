@@ -1,18 +1,47 @@
 # Changelog
 
-## Unreleased
+## 1.0.0
 
-Everything from 0.1.0 still runs on Cyberbane 2.7.5. The new parts below need Cyberbane 2.8.1, and a new crew member from
-the Aldecaldos needs 2.8.2.
+The full expansion. Everything from 0.1.0 still runs on Cyberbane 2.7.5; the rest switches on with newer Cyberbanes:
+most of it with 2.8.1, an Aldecaldo joining your crew with 2.8.2, the Fire and dog-soldiers with 2.8.3, and the family in
+your crew and road warlords with 2.9.0.
+
+**The family and the long road**
+- **Kin drive their own cars.** Aldecaldos in your crew lead in the nation's own Mackinaw; a Wraith turned kin keeps a
+  raffen Colby.
+- **The clan asks.** A nation that counts you as family sends errands for your crew: an escort, a scouting run, a rig
+  stuck in the sand. The pay goes into your crew's fund, and the nation remembers how it went.
+- **Pyres.** When kin in your crew fall, the next fire is for them. Stand at it and the family remembers; miss it and
+  they, and the rest of your crew's Aldecaldos, remember that too.
+- **The family's shame.** Corporations offer kin in your crew money to walk. Whoever takes it shames the clan; whoever
+  turns it down is spoken of well.
+- **Named at the fire.** Once you are kin, an elder says so out loud at the next fire, and the story goes round the clans.
+- **Road warlords.** A raffen warlord sets up a toll on a Badlands road for a week, as a Rival in a stronghold. Break it
+  and the road is free.
+- **The Badlands held.** With a toll broken and no warlord on the road, the Badlands are the nations' until the next one
+  comes, on Cyberbane's Streets page too.
+- **The road knows you.** A nation that counts you as family says hello when you come out to the Badlands, and the
+  Nations card shows what the Badlands think of you.
+- **Salvage is goods.** A wreck you held is goods to sell through Cyberbane's own talk; the corporation that lost it buys
+  it back cheap, and its enemies pay well.
+- **Stories on the road.** Broken tolls, border runs, field crews and kinship become headlines the street tells.
 
 **New work on the road**
 - **Border runs.** The Jodes need a truck taken to the SoCal crossing, past Militech's company cars on the last stretch.
   Offered while you are out near the crossing.
 - **Biotechnica Flats.** Thelas pay you to break up a Biotechnica field crew and its hired guns. Offered while you are out
   at the flats.
-- **Ways out.** Somebody needs out of Night City with people after them. Ride with the truck to a camp far out.
+- **Ways out.** Somebody needs out of Night City with people after them. Meet them at the truck and see them through to
+  a camp far out. With Cyberbane 2.8.3 they walk with you, and the job fails if they fall.
+- With Cyberbane 2.8.3, border runs and Biotechnica Flats can be offered from anywhere in the Badlands once you have been
+  out there.
 
 **The clans**
+- **The Fire.** On some nights a nomad fire is lit near you, marked on your map. Talk to the Aldecaldos there for news
+  from the nations, to pay the Share in person, or to take a rider along. A camp you held from a raid keeps a fire you
+  are welcome at for a week.
+- **Dog-soldiers.** Once the Aldecaldos trust you, pay at the fire and one of them rides with you until dawn, two once
+  you are kin. Lose one while you are elsewhere and the clan holds it against you.
 - **Kin of the Aldecaldos.** At Family with the Aldecaldos they name you kin, and one of them can join your crew.
 - **Seven titles** on Cyberbane's Titles page: Friend of the Fire, Convoy-Breaker, Raffen-Bane, Star-Catcher, Kin of the
   Aldecaldos, Word Kept, and one nobody wants.
@@ -22,11 +51,15 @@ the Aldecaldos needs 2.8.2.
 **Less on the Hub**
 - **The Nomad Relay.** With the Browser Extension Framework installed, the Nations, the Road and a new Clans page move
   to a site of their own on any computer's browser, with buttons to pay the Share and the blood price. The Hub keeps a
-  short Road card. Without the framework, everything stays on the Hub as before.
+  short Road card, and with Cyberbane 2.8.3 the nations leave the Gangs list too. Without the framework, everything stays
+  on the Hub as before.
 
 **Fixes**
 - Answering an old text that asked for money (a Share you had already paid from the Hub, a blood price that had lapsed,
-  a ransom for a job already over) took the money for nothing. It now comes straight back.
+  a ransom for a job already over) took the money for nothing. With Cyberbane 2.8.3 the old question is taken back;
+  before that, the money comes straight back.
+- Switching MADMAX off now sends home everything it has out in the world (a fire, riders, a caravan) instead of
+  leaving them standing.
 
 **Smaller changes**
 - The road's clocks stop when Cyberbane's do: during the story, a scene, or while you are down.
@@ -38,7 +71,9 @@ the Aldecaldos needs 2.8.2.
 **With the Corpo Expansion**
 - A corporation that has your file high sends its convoys out heavier.
 - While you work for any corporation, the nations give you no road work and treat you a band colder, without what you
-  earned with them moving.
+  earned with them moving. Sit on a corporation's board and the nation that hates it most does the same, and MetaCorp
+  pays more for that corporation's black boxes.
+- The Nomad Relay links to a corporation's page on the Corpo Expansion's Partner Net when the job is against it.
 - Settle with a corporation and MetaCorp pays less for its next black box.
 - Somebody you let go from a corporation can need a way out.
 - What you do to a corporation's convoy, black box, border run or fields reaches its file, and so does a nation taking you

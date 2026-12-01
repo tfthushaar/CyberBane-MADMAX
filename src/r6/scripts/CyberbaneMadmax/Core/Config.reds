@@ -170,6 +170,59 @@ public abstract class MMConfig {
   public static func ColdShoulderSeconds() -> Float = 86400.0
   public static func ColdShoulderRenew() -> Float = 21600.0
 
+  // ---- The Fire: one a night near V, its people placed once V is close and let go once V has left.
+  public static func FireChance() -> Float = 0.5
+  public static func FirePlaceMin() -> Float = 200.0
+  public static func FirePlaceMax() -> Float = 900.0
+  public static func FireNear() -> Float = 250.0
+  public static func FireFar() -> Float = 600.0
+  public static func FireHeldNear() -> Float = 1500.0
+  public static func FireHeldDays() -> Float = 7.0
+  public static func FirePeople() -> Int32 = 4
+  public static func FireDusk() -> Int32 = 20
+  public static func FireDawn() -> Int32 = 6
+
+  // ---- Dog-soldiers: who rides with V for a night, from what standing, for what, and what losing one costs.
+  public static func DogStanding() -> Float = 40.0
+  public static func DogPrice() -> Int32 = 600
+  public static func DogLost() -> Float = -3.0
+  public static func DogFightTicks() -> Int32 = 10
+
+  // ---- A board seat with the Corpo Expansion (rung 4 board, 5 control): the nation that hates that corporation most
+  // keeps V at arm's length, and MetaCorp pays more for a black box from it.
+  public static func BoardRung() -> Int32 = 4
+  public static func BoxBoardShare() -> Float = 1.5
+
+  // ---- Road warlords: a raffen Rival holding a toll for a week, how far out, how long before the next, and what breaking
+  // one is worth.
+  public static func WarlordDays() -> Float = 7.0
+  public static func WarlordGapDays() -> Float = 3.0
+  public static func WarlordRetry() -> Float = 21600.0
+  public static func WarlordRank() -> Int32 = 3
+  public static func TollPlaceMin() -> Float = 600.0
+  public static func TollPlaceMax() -> Float = 2500.0
+  public static func TollBrokenClan() -> Float = 5.0
+  public static func TollBrokenNations() -> Float = 2.0
+
+  // ---- The family and V's crew: the clan's errands, pyres, and what corporations offer for kin.
+  public static func CrewAskGapDays() -> Float = 2.0
+  public static func CrewJobHours() -> Float = 8.0
+  public static func CrewJobPay() -> Int32 = 2000
+  public static func CrewJobOdds() -> Float = 0.75
+  public static func CrewJobDone() -> Float = 4.0
+  public static func CrewJobMissed() -> Float = -2.0
+  public static func PyreDays() -> Float = 2.0
+  public static func PyreKept() -> Float = 3.0
+  public static func PyreMissed() -> Float = -3.0
+  public static func PyreMissedLoyalty() -> Int32 = -5
+  public static func AtFireReach() -> Float = 25.0
+  public static func HeadhuntGapDays() -> Float = 3.0
+  public static func HeadhuntPrice() -> Int32 = 6000
+  public static func KinSold() -> Float = -6.0
+  public static func KinStayed() -> Float = 3.0
+  public static func ClaimGoodsWorth() -> Int32 = 2500
+  public static func RoadSaidGap() -> Float = 86400.0
+
   // ---- Kinship: the Aldecaldos' standing at which they name V kin, and how loyal the one who rides with V starts out.
   public static func KinStanding() -> Float = 75.0
   public static func KinLoyalty() -> Int32 = 70

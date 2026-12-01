@@ -19,6 +19,9 @@ public class MMPage extends IScriptable {
   public let subtitle: String;
   public let lines: array<String>;
   public let actions: array<String>;
+  // Links out to another site, drawn only where that site is on the same browser.
+  public let links: array<String>;
+  public let linkTo: array<String>;
 }
 
 // The Nomad Relay site's pages.
@@ -86,6 +89,33 @@ public func MMLifePath(game: GameInstance) -> Int32 {
 public class MMTitlesBase extends IScriptable {
   public func Register(game: GameInstance) -> Void {}
   public func Check(game: GameInstance) -> Void {}
+}
+
+// The Fire and the dog-soldiers. Without Cyberbane's API level 5 there is neither.
+public class MMFireBase extends IScriptable {
+  public let jobs: wref<MMJobsBase>;
+  public func Start(game: GameInstance) -> Void {}
+  public func Stop(game: GameInstance) -> Void {}
+  public func Tick(game: GameInstance) -> Void {}
+  // A camp V held from a raid: a fire V is welcome at for a while.
+  public func CampHeld(game: GameInstance, at: Vector4) -> Void {}
+}
+
+// The family and the long road (kin in V's crew, road warlords, the Badlands held). Nothing without API level 6.
+public class MMFamilyBase extends IScriptable {
+  public let jobs: wref<MMJobsBase>;
+  public func Start(game: GameInstance) -> Void {}
+  public func Stop(game: GameInstance) -> Void {}
+  public func Tick(game: GameInstance) -> Void {}
+  public func NoteSignal(game: GameInstance, name: CName, faction: CName, value: Int32) -> Void {}
+  public func NoteRival(game: GameInstance, rivalId: Int32, kind: CName) -> Void {}
+  // One of the Aldecaldos joined V's crew through MADMAX.
+  public func KinJoined(game: GameInstance, member: Int32) -> Void {}
+  // An answer to one of the family's questions; false when the token isn't one of them.
+  public func Answered(game: GameInstance, token: Int32, choice: Int32) -> Bool { return false; }
+  // The Fire: whether tonight's has to be lit (a pyre is due), and V among its people.
+  public func FireWanted(game: GameInstance) -> Bool { return false; }
+  public func AtFire(game: GameInstance, speaker: EntityID) -> Void {}
 }
 
 // Lives as long as the game does, across loads: what has to be handed to Cyberbane once a launch.

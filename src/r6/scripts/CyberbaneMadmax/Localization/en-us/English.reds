@@ -122,12 +122,17 @@ public class MMLocalizationEnUs extends ModLocalizationPackage {
     this.Text("CyberbaneMadmax-Site-NotKin", "The Aldecaldos name kin once they count you as family.");
     this.Text("CyberbaneMadmax-Site-Cold", "While you work for a corporation, every nation keeps you at arm's length.");
     this.Text("CyberbaneMadmax-Site-Ransoms", "Ransoms you've paid the raffen: {0}.");
+    this.Text("CyberbaneMadmax-Site-PyreDue", "Kin from your crew are owed a pyre. The next fire is for them.");
+    this.Text("CyberbaneMadmax-Site-TollHeld", "A raffen warlord holds a toll on the road. It's on your map.");
+    this.Text("CyberbaneMadmax-Site-TollsBroken", "Raffen tolls you've broken: {0}.");
     this.Text("CyberbaneMadmax-Site-TitlesHead", "Toward the road's titles:");
     this.Text("CyberbaneMadmax-Site-TitleCamps", "Camps held: {0} of {1}.");
     this.Text("CyberbaneMadmax-Site-TitleConvoys", "Convoys stopped: {0} of {1}.");
     this.Text("CyberbaneMadmax-Site-TitleRaffen", "Raffen Rivals ended by your own hand: {0} of {1}.");
     this.Text("CyberbaneMadmax-Site-TitleStars", "Black boxes recovered: {0} of {1}.");
     this.Text("CyberbaneMadmax-Site-TitleWord", "Promises kept: {0} of {1}, with {2} broken.");
+    this.Text("CyberbaneMadmax-Site-PartnerLink", "{0} on Partner Net");
+    this.Text("CyberbaneMadmax-Hub-EsteemLine", "Your name out here: {0} of 100.");
   }
 
   private func DefineWord() -> Void {
@@ -247,8 +252,8 @@ public class MMLocalizationEnUs extends ModLocalizationPackage {
     this.Text("CyberbaneMadmax-Job-Exodus", "Way out");
     this.Text("CyberbaneMadmax-Event-Fields", "Biotechnica field crew");
     this.Text("CyberbaneMadmax-Offer-Border", "We have a truck for the SoCal crossing. It leaves {0} at {1} and runs to {2}. The guards at the line are paid. Militech's company cars on the last stretch are not. Ride with it and get it over.");
-    this.Text("CyberbaneMadmax-Offer-Exodus", "A family needs out of the city before Militech finds them. Our truck leaves {0} at {1} for a camp past {2}. They'll be in the back. Ride with it.");
-    this.Text("CyberbaneMadmax-Offer-ExodusCorpo", "Somebody who crossed {0} needs out of the city, and {0} wants them back. Our truck leaves {1} at {2} for a camp past {3}. They'll be in the back. Ride with it.");
+    this.Text("CyberbaneMadmax-Offer-Exodus", "A family needs out of the city before Militech finds them. Our truck leaves {0} at {1} for a camp past {2}. Meet them at the truck and see them through.");
+    this.Text("CyberbaneMadmax-Offer-ExodusCorpo", "Somebody who crossed {0} needs out of the city, and {0} wants them back. Our truck leaves {1} at {2} for a camp past {3}. Meet them at the truck and see them through.");
     this.Text("CyberbaneMadmax-Offer-Fields", "Biotechnica has a field crew working the flats near {0}, with hired guns standing over them. They start around {1}. That used to be clan land. Break them up.");
     this.Text("CyberbaneMadmax-End-BorderKept", "Truck's over the line. The Jodes will remember who rode with it. Here's your pay.");
     this.Text("CyberbaneMadmax-End-ExodusKept", "They're with us now, far enough out that nobody's coming for them. Here's your pay.");
@@ -282,6 +287,59 @@ public class MMLocalizationEnUs extends ModLocalizationPackage {
     this.Text("CyberbaneMadmax-Title-WordKept-How", "Keep twenty promises on the road without breaking one.");
     this.Text("CyberbaneMadmax-Title-Raffen", "Raffen");
     this.Text("CyberbaneMadmax-Title-Raffen-How", "Stand with the Wraiths against the clans.");
+    this.Text("CyberbaneMadmax-Pin-Fire", "Nomad fire");
+    this.Text("CyberbaneMadmax-Fire-AskNews", "What's the word from the nations?");
+    this.Text("CyberbaneMadmax-Fire-AskShare", "I've come to pay the Share.");
+    this.Text("CyberbaneMadmax-Fire-AskDogs", "Anybody riding out tonight?");
+    this.Text("CyberbaneMadmax-Fire-News", "Word from the {0}: {1}.");
+    this.Text("CyberbaneMadmax-Fire-Rumour0", "they won't say your name out loud");
+    this.Text("CyberbaneMadmax-Fire-Rumour1", "they don't know you yet");
+    this.Text("CyberbaneMadmax-Fire-Rumour2", "they know your name, and that's a start");
+    this.Text("CyberbaneMadmax-Fire-Rumour3", "they'd trust you with a truck");
+    this.Text("CyberbaneMadmax-Fire-Rumour4", "they count you as one of their own");
+    this.Text("CyberbaneMadmax-Fire-ShareTaken", "{0}. We'll see it gets where it's owed. The nations will hear you paid in person.");
+    this.Text("CyberbaneMadmax-Fire-ShareShort", "It's {0}, and you haven't got it on you. Come back when you do.");
+    this.Text("CyberbaneMadmax-Fire-DogsOne", "One of ours will ride with you till sunup. Keep them alive.");
+    this.Text("CyberbaneMadmax-Fire-DogsTwo", "Two of ours will ride with you till sunup. Family looks after family.");
+    this.Text("CyberbaneMadmax-Fire-DogsShort", "Riders eat and drink. It's {0} for the night, and you're short.");
+    this.Text("CyberbaneMadmax-Fire-Cold", "Not tonight. Come back when you're not wearing a company's colours.");
+    this.Text("CyberbaneMadmax-Fire-DogLost", "We lost one of ours riding with you, and you weren't there when it happened. There'll be a fire for them tonight.");
+    this.Text("CyberbaneMadmax-Fire-DogFell", "One of ours fell riding beside you. You were there. There'll be a fire for them tonight, and a place for you at it.");
+    this.Text("CyberbaneMadmax-History-DogLost", "A dog-soldier riding with you died while you were elsewhere.");
+    this.Text("CyberbaneMadmax-Corpo-BoardCold", "Heard you sit on {0}'s board now. We don't sit at that table, and we don't hand work to people who do.");
+    this.Text("CyberbaneMadmax-Corp-Petrochem", "Petrochem");
+    this.Text("CyberbaneMadmax-Answer-SendCrew", "I'll send one of mine.");
+    this.Text("CyberbaneMadmax-Answer-NotNow", "Not this time.");
+    this.Text("CyberbaneMadmax-CrewAsk", "{0} One of your crew could handle it. {1} to your crew's fund when it's done.");
+    this.Text("CyberbaneMadmax-CrewAsk0", "A water hauler needs an escort past raffen country.");
+    this.Text("CyberbaneMadmax-CrewAsk1", "We need eyes on a raffen camp before we move the herd.");
+    this.Text("CyberbaneMadmax-CrewAsk2", "A rig's stuck in the sand off the old highway and the light's going.");
+    this.Text("CyberbaneMadmax-CrewNobody", "Nobody of yours is free. Another time.");
+    this.Text("CyberbaneMadmax-CrewJobDone", "Your people did right by us. The family remembers.");
+    this.Text("CyberbaneMadmax-CrewJobMissed", "Your people didn't get it done. The elders noticed.");
+    this.Text("CyberbaneMadmax-History-CrewJobDone", "One of your crew ran an errand for the clans and got it done.");
+    this.Text("CyberbaneMadmax-History-CrewJobMissed", "One of your crew ran an errand for the clans and missed it.");
+    this.Text("CyberbaneMadmax-Pyre-Called", "One of ours fell riding in your crew. There's a fire for them in the next two nights. Be there.");
+    this.Text("CyberbaneMadmax-Pyre-Said", "We send them down the road. The family remembers who stood at the fire.");
+    this.Text("CyberbaneMadmax-Pyre-Missed", "We lit the fire and you weren't at it. The family remembers that too.");
+    this.Text("CyberbaneMadmax-History-PyreKept", "You stood at the pyre for kin who fell in your crew.");
+    this.Text("CyberbaneMadmax-History-PyreMissed", "You missed the pyre for kin who fell in your crew.");
+    this.Text("CyberbaneMadmax-Kin-NamedAloud", "This one stood with us when it counted. From tonight, they're family.");
+    this.Text("CyberbaneMadmax-Kin-Sold", "{0} took {1}'s money and walked out on you. That shames all of us.");
+    this.Text("CyberbaneMadmax-Kin-Stayed", "We heard {0} told {1} where to put their money. The family remembers.");
+    this.Text("CyberbaneMadmax-History-KinSold", "Kin in your crew took corporate money and left.");
+    this.Text("CyberbaneMadmax-History-KinStayed", "Kin in your crew turned down corporate money.");
+    this.Text("CyberbaneMadmax-RoadKnows0", "Word is you're out on the road. Drive safe, and wave if you pass a fire.");
+    this.Text("CyberbaneMadmax-RoadKnows1", "The kids saw your car on the highway. Good to have you out here.");
+    this.Text("CyberbaneMadmax-Toll-Name", "Raffen toll");
+    this.Text("CyberbaneMadmax-Toll-Set", "{0} has set up a raffen toll near {1}, and is bleeding every truck that passes. Nobody of ours can drive it now.");
+    this.Text("CyberbaneMadmax-Toll-Broken", "The toll is down. The kids will drive that road tomorrow.");
+    this.Text("CyberbaneMadmax-History-TollBroken", "You broke a raffen warlord's toll on the road.");
+    this.Text("CyberbaneMadmax-Holder-Nations", "the Nations");
+    this.Text("CyberbaneMadmax-Headline-Toll", "The merc who broke a raffen toll is the talk of every fire in the Badlands.");
+    this.Text("CyberbaneMadmax-Headline-Border", "A Jodes truck went over the border right under Militech's nose, and everybody knows who rode with it.");
+    this.Text("CyberbaneMadmax-Headline-Fields", "A Biotechnica field crew went home early, and Thelas are telling everybody why.");
+    this.Text("CyberbaneMadmax-Headline-Kin", "The Aldecaldos have named the merc kin, and the word is going round the clans.");
   }
 
   private func DefineSettings() -> Void {
@@ -329,10 +387,18 @@ public class MMLocalizationEnUs extends ModLocalizationPackage {
     this.Text("CyberbaneMadmax-Settings-Storms", "Sandstorms");
     this.Text("CyberbaneMadmax-Settings-Storms-Desc", "In a sandstorm, camp raids come more often, corporate freight moves slower, and the Nations sometimes need a truck taken through it.");
     this.Text("CyberbaneMadmax-Settings-JobBorder", "Border runs");
-    this.Text("CyberbaneMadmax-Settings-JobBorder-Desc", "The Jodes need a truck taken to the SoCal crossing, past Militech's company cars. Offered while you are out near the crossing.");
+    this.Text("CyberbaneMadmax-Settings-JobBorder-Desc", "The Jodes need a truck taken to the SoCal crossing, past Militech's company cars. Offered near the crossing, and with Cyberbane 2.8.3 from anywhere in the Badlands once you have been out there.");
     this.Text("CyberbaneMadmax-Settings-JobExodus", "Ways out");
     this.Text("CyberbaneMadmax-Settings-JobExodus-Desc", "Somebody needs out of Night City with people after them. Ride with the truck to a camp far out. With the Corpo Expansion, it can be somebody you let go.");
     this.Text("CyberbaneMadmax-Settings-JobFields", "Biotechnica Flats");
-    this.Text("CyberbaneMadmax-Settings-JobFields-Desc", "Thelas pay you to break up a Biotechnica field crew and its hired guns. Offered while you are out at the flats.");
+    this.Text("CyberbaneMadmax-Settings-JobFields-Desc", "Thelas pay you to break up a Biotechnica field crew and its hired guns. Offered at the flats, and with Cyberbane 2.8.3 from anywhere in the Badlands once you have been out there.");
+    this.Text("CyberbaneMadmax-Settings-Fire", "The Fire");
+    this.Text("CyberbaneMadmax-Settings-Fire-Desc", "On some nights a nomad fire is lit near you in the Badlands, marked on your map. Talk to the Aldecaldos there for news from the nations, to pay the Share in person, or to take a rider along. Needs Cyberbane 2.8.3 or later.");
+    this.Text("CyberbaneMadmax-Settings-DogSoldiers", "Dog-soldiers");
+    this.Text("CyberbaneMadmax-Settings-DogSoldiers-Desc", "Once the Aldecaldos trust you, one of them rides with you for the night if you pay at the fire, two once you are kin. They leave at dawn or when you go back to the city.");
+    this.Text("CyberbaneMadmax-Settings-CrewKin", "The family and your crew");
+    this.Text("CyberbaneMadmax-Settings-CrewKin-Desc", "Aldecaldos in your crew drive the nation's own cars, the nations send errands for your crew, kin who fall get a pyre at the next fire, and corporations try to buy them away. Needs Cyberbane 2.9.0 or later.");
+    this.Text("CyberbaneMadmax-Settings-Warlords", "Road warlords");
+    this.Text("CyberbaneMadmax-Settings-Warlords-Desc", "A raffen warlord sets up a toll on a Badlands road for a week, as a Rival in a stronghold. Break it and the road is free, and the Badlands are the nations' until the next one comes. Needs Cyberbane 2.9.0 or later.");
   }
 }

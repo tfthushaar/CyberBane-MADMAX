@@ -171,4 +171,32 @@ public class MMSettings {
   @runtimeProperty("ModSettings.displayName", "CyberbaneMadmax-Settings-Caravans")
   @runtimeProperty("ModSettings.description", "CyberbaneMadmax-Settings-Caravans-Desc")
   public let caravans: Bool = true;
+
+  @runtimeProperty("ModSettings.mod", "CyberBane MADMAX")
+  @runtimeProperty("ModSettings.category", "CyberbaneMadmax-Settings-Category-Nations")
+  @runtimeProperty("ModSettings.category.order", "2")
+  @runtimeProperty("ModSettings.displayName", "CyberbaneMadmax-Settings-Fire")
+  @runtimeProperty("ModSettings.description", "CyberbaneMadmax-Settings-Fire-Desc")
+  public let fire: Bool = true;
+
+  @runtimeProperty("ModSettings.mod", "CyberBane MADMAX")
+  @runtimeProperty("ModSettings.category", "CyberbaneMadmax-Settings-Category-Nations")
+  @runtimeProperty("ModSettings.category.order", "2")
+  @runtimeProperty("ModSettings.displayName", "CyberbaneMadmax-Settings-DogSoldiers")
+  @runtimeProperty("ModSettings.description", "CyberbaneMadmax-Settings-DogSoldiers-Desc")
+  public let dogSoldiers: Bool = true;
+
+  @runtimeProperty("ModSettings.mod", "CyberBane MADMAX")
+  @runtimeProperty("ModSettings.category", "CyberbaneMadmax-Settings-Category-Nations")
+  @runtimeProperty("ModSettings.category.order", "2")
+  @runtimeProperty("ModSettings.displayName", "CyberbaneMadmax-Settings-CrewKin")
+  @runtimeProperty("ModSettings.description", "CyberbaneMadmax-Settings-CrewKin-Desc")
+  public let crewKin: Bool = true;
+
+  @runtimeProperty("ModSettings.mod", "CyberBane MADMAX")
+  @runtimeProperty("ModSettings.category", "CyberbaneMadmax-Settings-Category-Nations")
+  @runtimeProperty("ModSettings.category.order", "2")
+  @runtimeProperty("ModSettings.displayName", "CyberbaneMadmax-Settings-Warlords")
+  @runtimeProperty("ModSettings.description", "CyberbaneMadmax-Settings-Warlords-Desc")
+  public let warlords: Bool = true;
 }

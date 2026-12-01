@@ -24,6 +24,13 @@ public class MMClanBook extends ScriptableSystem {
   // (game time). Kept so a layer can be taken off after a load.
   private persistent let m_coldLayers: array<Int32>;
   private persistent let m_coldUntil: Float;
+  // Which nations are cold (a bit each, by their position), so a load neither repeats the word nor loses it.
+  private persistent let m_coldMask: Int32;
+  // A camp V held from a raid: its fire welcomes V until then (road time; 0 for none).
+  private persistent let m_fireX: Float;
+  private persistent let m_fireY: Float;
+  private persistent let m_fireZ: Float;
+  private persistent let m_fireUntil: Float;
   // Priced questions MADMAX has asked and nobody has answered yet: the token and what Cyberbane takes for the first
   // answer. Cyberbane takes it the moment V answers, so a price taken for something already settled is paid back.
   private persistent let m_askTokens: array<Int32>;
@@ -46,6 +53,7 @@ public class MMClanBook extends ScriptableSystem {
     this.ClearCold();   // Cyberbane drops every layer when it starts over
     ArrayClear(this.m_askTokens);
     ArrayClear(this.m_askPrices);
+    this.m_fireUntil = 0.0;
   }
 
   public func BloodOpen() -> Bool { return this.m_bloodAt > 0.0 && this.m_bloodPrice > 0; }
@@ -95,14 +103,28 @@ public class MMClanBook extends ScriptableSystem {
   public func ColdLayers() -> array<Int32> { return this.m_coldLayers; }
   public func ColdUntil() -> Float { return this.m_coldUntil; }
 
-  public func SetCold(handles: array<Int32>, until: Float) -> Void {
+  public func ColdMask() -> Int32 { return this.m_coldMask; }
+
+  public func SetCold(handles: array<Int32>, until: Float, mask: Int32) -> Void {
     this.m_coldLayers = handles;
     this.m_coldUntil = until;
+    this.m_coldMask = mask;
   }
 
   public func ClearCold() -> Void {
     ArrayClear(this.m_coldLayers);
     this.m_coldUntil = 0.0;
+    this.m_coldMask = 0;
+  }
+
+  public func FireUntil() -> Float { return this.m_fireUntil; }
+  public func FireAt() -> Vector4 { return new Vector4(this.m_fireX, this.m_fireY, this.m_fireZ, 1.0); }
+
+  public func SetFire(at: Vector4, until: Float) -> Void {
+    this.m_fireX = at.X;
+    this.m_fireY = at.Y;
+    this.m_fireZ = at.Z;
+    this.m_fireUntil = until;
   }
 
   // A priced question asked: a later one with the same token replaces it, and only the last few are kept.
