@@ -3,8 +3,30 @@ module CyberbaneMadmax
 import Codeware.Localization.*
 
 // CyberBane MADMAX in English, the language every other one falls back to.
-// Every line the player reads is here by key; numbered slots are filled in by the code. Nomads are a family, a clan or
-// a nation, never a gang, and no line speaks for a story character.
+//
+// Every line MADMAX shows the player is in this one file: one class, one method per part of the mod. The code asks for a
+// line by its key (MMT and MMTf, in Core/Base.reds). Log lines are not here: they are for bug reports.
+//
+// To translate MADMAX:
+//   1. Copy this file into a folder of your own beside MADMAX's, for example r6/scripts/CyberbaneMadmax_de/German.reds.
+//      Your own folder, so updating MADMAX never overwrites your work.
+//   2. In your copy, replace MMLocalizationEnUs with CyberbaneMadmaxText_ and your language with its dash as an
+//      underscore: CyberbaneMadmaxText_de_de, CyberbaneMadmaxText_fr_fr, CyberbaneMadmaxText_es_es,
+//      CyberbaneMadmaxText_pt_br, CyberbaneMadmaxText_ru_ru, CyberbaneMadmaxText_zh_cn and so on, the codes the game uses
+//      for its interface languages. MADMAX finds your package by that name.
+//   3. Replace the module line at the top with one of your own, for example: module CyberbaneMadmaxDe
+//      Keep the import line under it as it is.
+//   4. Translate the second text in each this.Text(...) line and leave the first one, the key, exactly as it is.
+//      Numbered slots like {0} and {1} are filled in by the game (a place, a time, a name, a number): put them wherever
+//      your language needs them, in any order. A line you have not translated yet can be deleted, and the English shows
+//      there instead. Keep every method, even an empty one.
+//   5. A line can have a female and a male form, for a female or a male V: this.Text(key, "female", "male").
+//   6. The comment above a line says what fills its slots.
+//   7. Keep a line's leading space and any \n line break where it has one.
+// Words that carry the setting: nomads are a family, a clan or a nation, never a gang; the raffen are the Wraiths, the
+// clans' outcasts; "the Share" is a nation's part of what a tip was worth. No line speaks for a story character.
+// When MADMAX adds or changes lines, they show in English until your file has them; each release's changelog says which
+// parts of this file changed, and tools/check_loc.py --changed-since lists the keys.
 
 public class MMLocalizationEnUs extends ModLocalizationPackage {
   protected func DefineTexts() -> Void {
@@ -83,6 +105,7 @@ public class MMLocalizationEnUs extends ModLocalizationPackage {
     this.Text("CyberbaneMadmax-Hub-DoneLine", "Done so far: {0} convoys stopped, {1} camps held, {2} black boxes, {3} hauls, {4} raffen hunted, {5} wrecks held, {6} captives brought home, {7} field crews broken up.");
     // {0} eddies
     this.Text("CyberbaneMadmax-Hub-OwedLine", "You owe the Nations {0} in shares.");
+    // {0} the eddies owed
     this.Text("CyberbaneMadmax-Hub-PayShare", "Pay the share ({0})");
     // History lines.
     this.Text("CyberbaneMadmax-History-NomadBorn", "The Nations know a nomad when they see one.");
@@ -103,7 +126,9 @@ public class MMLocalizationEnUs extends ModLocalizationPackage {
     this.Text("CyberbaneMadmax-History-BoxAldecaldos", "You gave the Aldecaldos the black box.");
     this.Text("CyberbaneMadmax-History-BoxCorp", "You sold the black box back to the corporation that lost it.");
     this.Text("CyberbaneMadmax-Hub-SiteHint", "The rest is on the Nomad Relay, on any computer's browser.");
+    // {0} the eddies paid back
     this.Text("CyberbaneMadmax-Refund", "That was already settled. Sending your {0} back.");
+    // {0} the blood price in eddies
     this.Text("CyberbaneMadmax-Blood-Short", "You're short. The price is {0}.");
     this.Text("CyberbaneMadmax-Site-Name", "Nomad Relay");
     this.Text("CyberbaneMadmax-Site-Tagline", "Word from the road, for those who know where to look.");
@@ -115,23 +140,36 @@ public class MMLocalizationEnUs extends ModLocalizationPackage {
     this.Text("CyberbaneMadmax-Site-ClansTitle", "The Clans");
     this.Text("CyberbaneMadmax-Site-ClansSubtitle", "What the families say about you");
     this.Text("CyberbaneMadmax-Site-ClansKin", "Kin of the Aldecaldos");
+    // {0} how many lives, {1} the price in eddies, {2} hours left
     this.Text("CyberbaneMadmax-Site-BloodOpen", "{0} Aldecaldo lives stand between you and the family. They will take {1} instead of the grudge for {2} more hours.");
+    // {0} the price in eddies
     this.Text("CyberbaneMadmax-Site-PayBlood", "Pay the blood price ({0})");
     this.Text("CyberbaneMadmax-Site-BloodNone", "No blood price is open with the Aldecaldos.");
     this.Text("CyberbaneMadmax-Site-Kin", "The Aldecaldos count you as kin.");
     this.Text("CyberbaneMadmax-Site-NotKin", "The Aldecaldos name kin once they count you as family.");
     this.Text("CyberbaneMadmax-Site-Cold", "While you work for a corporation, every nation keeps you at arm's length.");
+    // {0} how many ransoms
     this.Text("CyberbaneMadmax-Site-Ransoms", "Ransoms you've paid the raffen: {0}.");
     this.Text("CyberbaneMadmax-Site-PyreDue", "Kin from your crew are owed a pyre. The next fire is for them.");
     this.Text("CyberbaneMadmax-Site-TollHeld", "A raffen warlord holds a toll on the road. It's on your map.");
+    // {0} how many tolls
     this.Text("CyberbaneMadmax-Site-TollsBroken", "Raffen tolls you've broken: {0}.");
     this.Text("CyberbaneMadmax-Site-TitlesHead", "Toward the road's titles:");
+    // {0} camps held so far, {1} how many the title takes
     this.Text("CyberbaneMadmax-Site-TitleCamps", "Camps held: {0} of {1}.");
+    // {0} convoys stopped so far, {1} how many the title takes
     this.Text("CyberbaneMadmax-Site-TitleConvoys", "Convoys stopped: {0} of {1}.");
+    // {0} raffen Rivals ended so far, {1} how many the title takes
     this.Text("CyberbaneMadmax-Site-TitleRaffen", "Raffen Rivals ended by your own hand: {0} of {1}.");
+    // {0} black boxes so far, {1} how many the title takes
     this.Text("CyberbaneMadmax-Site-TitleStars", "Black boxes recovered: {0} of {1}.");
+    // {0} promises kept so far, {1} how many the title takes, {2} promises broken
     this.Text("CyberbaneMadmax-Site-TitleWord", "Promises kept: {0} of {1}, with {2} broken.");
+    // {0} a corporation's name
     this.Text("CyberbaneMadmax-Site-PartnerLink", "{0} on Partner Net");
+    // {0} what the button does ("Pay the share (3000)")
+    this.Text("CyberbaneMadmax-Site-Button", "[ {0} ]");
+    // {0} a number from 0 to 100
     this.Text("CyberbaneMadmax-Hub-EsteemLine", "Your name out here: {0} of 100.");
   }
 
@@ -230,9 +268,11 @@ public class MMLocalizationEnUs extends ModLocalizationPackage {
     // {0} the Rival's name
     this.Text("CyberbaneMadmax-Hunt-NotYou", "{0} is dead. Not by your hand. The job's done; the pay goes to whoever did it.");
     this.Text("CyberbaneMadmax-Corpo-ColdShoulder", "Heard you're punching a corp clock now. Fine. Just don't come asking us for road work till you're done.");
+    // {0} a corporation's name
     this.Text("CyberbaneMadmax-Corpo-Settled", "So you squared it with {0}. Can't blame you. Can't pay you as much for their boxes either.");
     // {0} corporation
     this.Text("CyberbaneMadmax-Star-Recovery", "{0} recovery team's on site. Move.");
+    // {0} a corporation's name
     this.Text("CyberbaneMadmax-Star-Hired", "{0} recovery's there, and they brought raffen with them. Corps paying outcasts now. The clans won't forget it.");
     this.Text("CyberbaneMadmax-Box-Ask", "You have the box. Who gets it?");
     this.Text("CyberbaneMadmax-Box-Meta", "MetaCorp. It's yours.");
@@ -251,9 +291,13 @@ public class MMLocalizationEnUs extends ModLocalizationPackage {
     this.Text("CyberbaneMadmax-Job-Border", "Border run");
     this.Text("CyberbaneMadmax-Job-Exodus", "Way out");
     this.Text("CyberbaneMadmax-Event-Fields", "Biotechnica field crew");
+    // {0} where the truck leaves from, {1} a time of day, {2} the place by the border crossing
     this.Text("CyberbaneMadmax-Offer-Border", "We have a truck for the SoCal crossing. It leaves {0} at {1} and runs to {2}. The guards at the line are paid. Militech's company cars on the last stretch are not. Ride with it and get it over.");
+    // {0} where the truck leaves from, {1} a time of day, {2} where it is going
     this.Text("CyberbaneMadmax-Offer-Exodus", "A family needs out of the city before Militech finds them. Our truck leaves {0} at {1} for a camp past {2}. Meet them at the truck and see them through.");
+    // {0} a corporation's name, {1} where the truck leaves from, {2} a time of day, {3} where it is going
     this.Text("CyberbaneMadmax-Offer-ExodusCorpo", "Somebody who crossed {0} needs out of the city, and {0} wants them back. Our truck leaves {1} at {2} for a camp past {3}. Meet them at the truck and see them through.");
+    // {0} a place name, {1} a time of day
     this.Text("CyberbaneMadmax-Offer-Fields", "Biotechnica has a field crew working the flats near {0}, with hired guns standing over them. They start around {1}. That used to be clan land. Break them up.");
     this.Text("CyberbaneMadmax-End-BorderKept", "Truck's over the line. The Jodes will remember who rode with it. Here's your pay.");
     this.Text("CyberbaneMadmax-End-ExodusKept", "They're with us now, far enough out that nobody's coming for them. Here's your pay.");
@@ -265,6 +309,7 @@ public class MMLocalizationEnUs extends ModLocalizationPackage {
     this.Text("CyberbaneMadmax-Kin-Ask", "One of ours wants to ride with you. Say the word and they'll pack tonight.");
     this.Text("CyberbaneMadmax-Answer-KinYes", "Send them.");
     this.Text("CyberbaneMadmax-Answer-KinNo", "Keep them home.");
+    // {0} the new crew member's name
     this.Text("CyberbaneMadmax-Kin-Joined", "{0} is on the way. Look after each other.");
     this.Text("CyberbaneMadmax-Kin-NoRoom", "Couldn't get them to you. Your crew's full, or something else is in the way. We'll ask again when there's room.");
     this.Text("CyberbaneMadmax-Kin-NameA", "Rafe");
@@ -288,28 +333,39 @@ public class MMLocalizationEnUs extends ModLocalizationPackage {
     this.Text("CyberbaneMadmax-Title-Raffen", "Raffen");
     this.Text("CyberbaneMadmax-Title-Raffen-How", "Stand with the Wraiths against the clans.");
     this.Text("CyberbaneMadmax-Pin-Fire", "Nomad fire");
+    this.Text("CyberbaneMadmax-PinWhy-Convoy", "Corporate freight on the road. Stop it and the cargo is yours.");
+    this.Text("CyberbaneMadmax-PinWhy-Haul", "A nomad truck you said you'd ride with. Stay close until it gets there.");
+    this.Text("CyberbaneMadmax-PinWhy-Claim", "A wreck to hold for the nation until its truck comes.");
+    this.Text("CyberbaneMadmax-PinWhy-Caravan", "Aldecaldo cars between camps. Ride along if you like.");
+    this.Text("CyberbaneMadmax-PinWhy-Fire", "Aldecaldos around a fire. Come and talk.");
     this.Text("CyberbaneMadmax-Fire-AskNews", "What's the word from the nations?");
     this.Text("CyberbaneMadmax-Fire-AskShare", "I've come to pay the Share.");
     this.Text("CyberbaneMadmax-Fire-AskDogs", "Anybody riding out tonight?");
+    // {0} a nation's name, {1} what that nation says of V (one of the Fire-Rumour lines)
     this.Text("CyberbaneMadmax-Fire-News", "Word from the {0}: {1}.");
     this.Text("CyberbaneMadmax-Fire-Rumour0", "they won't say your name out loud");
     this.Text("CyberbaneMadmax-Fire-Rumour1", "they don't know you yet");
     this.Text("CyberbaneMadmax-Fire-Rumour2", "they know your name, and that's a start");
     this.Text("CyberbaneMadmax-Fire-Rumour3", "they'd trust you with a truck");
     this.Text("CyberbaneMadmax-Fire-Rumour4", "they count you as one of their own");
+    // {0} the eddies owed
     this.Text("CyberbaneMadmax-Fire-ShareTaken", "{0}. We'll see it gets where it's owed. The nations will hear you paid in person.");
+    // {0} the eddies owed
     this.Text("CyberbaneMadmax-Fire-ShareShort", "It's {0}, and you haven't got it on you. Come back when you do.");
     this.Text("CyberbaneMadmax-Fire-DogsOne", "One of ours will ride with you till sunup. Keep them alive.");
     this.Text("CyberbaneMadmax-Fire-DogsTwo", "Two of ours will ride with you till sunup. Family looks after family.");
+    // {0} the price in eddies
     this.Text("CyberbaneMadmax-Fire-DogsShort", "Riders eat and drink. It's {0} for the night, and you're short.");
     this.Text("CyberbaneMadmax-Fire-Cold", "Not tonight. Come back when you're not wearing a company's colours.");
     this.Text("CyberbaneMadmax-Fire-DogLost", "We lost one of ours riding with you, and you weren't there when it happened. There'll be a fire for them tonight.");
     this.Text("CyberbaneMadmax-Fire-DogFell", "One of ours fell riding beside you. You were there. There'll be a fire for them tonight, and a place for you at it.");
     this.Text("CyberbaneMadmax-History-DogLost", "A dog-soldier riding with you died while you were elsewhere.");
+    // {0} a corporation's name
     this.Text("CyberbaneMadmax-Corpo-BoardCold", "Heard you sit on {0}'s board now. We don't sit at that table, and we don't hand work to people who do.");
     this.Text("CyberbaneMadmax-Corp-Petrochem", "Petrochem");
     this.Text("CyberbaneMadmax-Answer-SendCrew", "I'll send one of mine.");
     this.Text("CyberbaneMadmax-Answer-NotNow", "Not this time.");
+    // {0} the errand (one of the CrewAsk0 to CrewAsk2 lines), {1} the pay in eddies
     this.Text("CyberbaneMadmax-CrewAsk", "{0} One of your crew could handle it. {1} to your crew's fund when it's done.");
     this.Text("CyberbaneMadmax-CrewAsk0", "A water hauler needs an escort past raffen country.");
     this.Text("CyberbaneMadmax-CrewAsk1", "We need eyes on a raffen camp before we move the herd.");
@@ -325,13 +381,16 @@ public class MMLocalizationEnUs extends ModLocalizationPackage {
     this.Text("CyberbaneMadmax-History-PyreKept", "You stood at the pyre for kin who fell in your crew.");
     this.Text("CyberbaneMadmax-History-PyreMissed", "You missed the pyre for kin who fell in your crew.");
     this.Text("CyberbaneMadmax-Kin-NamedAloud", "This one stood with us when it counted. From tonight, they're family.");
+    // {0} the crew member's name, {1} a corporation's name
     this.Text("CyberbaneMadmax-Kin-Sold", "{0} took {1}'s money and walked out on you. That shames all of us.");
+    // {0} the crew member's name, {1} a corporation's name
     this.Text("CyberbaneMadmax-Kin-Stayed", "We heard {0} told {1} where to put their money. The family remembers.");
     this.Text("CyberbaneMadmax-History-KinSold", "Kin in your crew took corporate money and left.");
     this.Text("CyberbaneMadmax-History-KinStayed", "Kin in your crew turned down corporate money.");
     this.Text("CyberbaneMadmax-RoadKnows0", "Word is you're out on the road. Drive safe, and wave if you pass a fire.");
     this.Text("CyberbaneMadmax-RoadKnows1", "The kids saw your car on the highway. Good to have you out here.");
     this.Text("CyberbaneMadmax-Toll-Name", "Raffen toll");
+    // {0} the warlord's name, {1} a place name
     this.Text("CyberbaneMadmax-Toll-Set", "{0} has set up a raffen toll near {1}, and is bleeding every truck that passes. Nobody of ours can drive it now.");
     this.Text("CyberbaneMadmax-Toll-Broken", "The toll is down. The kids will drive that road tomorrow.");
     this.Text("CyberbaneMadmax-History-TollBroken", "You broke a raffen warlord's toll on the road.");

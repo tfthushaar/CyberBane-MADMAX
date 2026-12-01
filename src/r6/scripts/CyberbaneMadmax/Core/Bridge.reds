@@ -343,6 +343,40 @@ public func MMEsteem(game: GameInstance, district: CName) -> Float {
   return -1.0;
 }
 
+// A map pin that says what it is and why it is there, as Cyberbane's own pins do from 2.9.0; its name alone before that.
+@if(ModuleExists("Cyberbane.Api6"))
+public func MMPin(game: GameInstance, captionKey: CName, lineKey: CName, pos: Vector4, until: Float) -> Int32 {
+  return CyberbaneAPI.PinPlaceWith(game, captionKey, lineKey, pos, until);
+}
+
+@if(ModuleExists("Cyberbane.Api") && !ModuleExists("Cyberbane.Api6"))
+public func MMPin(game: GameInstance, captionKey: CName, lineKey: CName, pos: Vector4, until: Float) -> Int32 {
+  return CyberbaneAPI.PinPlace(game, captionKey, pos, until);
+}
+
+// One of MADMAX's people on Cyberbane's health bar while V fights them, under their own name.
+@if(ModuleExists("Cyberbane.Api6"))
+public func MMTrackOnBar(game: GameInstance, body: EntityID) -> Bool {
+  return CyberbaneAPI.TrackOnBar(game, body, n"");
+}
+
+@if(!ModuleExists("Cyberbane.Api6"))
+public func MMTrackOnBar(game: GameInstance, body: EntityID) -> Bool {
+  return false;
+}
+
+// The story has the stage (a quest scene, V down, a load): MADMAX starts nothing unasked, as Cyberbane keeps quiet in
+// quests. What is already under way goes on.
+@if(ModuleExists("Cyberbane.Api3"))
+public func MMStoryHolds(game: GameInstance) -> Bool {
+  return CyberbaneAPI.ClockHeld(game);
+}
+
+@if(!ModuleExists("Cyberbane.Api3"))
+public func MMStoryHolds(game: GameInstance) -> Bool {
+  return false;
+}
+
 // ---- Browser Extension Framework ----------------------------------------------------------------------------------
 
 // The Nomad Relay site is on every computer's browser: the Hub then keeps only what V needs on the road.

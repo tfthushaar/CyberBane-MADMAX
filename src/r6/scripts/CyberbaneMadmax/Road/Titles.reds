@@ -6,9 +6,12 @@ module CyberbaneMadmax
 
 @if(ModuleExists("Cyberbane.Api3"))
 public class MMTitles extends MMTitlesBase {
+  // A title's name is handed to Cyberbane as text, in the player's language. Before the game's text has loaded, a key
+  // reads back as itself: then nothing is registered yet, and Check asks again.
   public func Register(game: GameInstance) -> Void {
     let launch = MMLaunch.Get();
-    if !IsDefined(launch) || launch.titlesGiven {
+    let probe = n"CyberbaneMadmax-Title-Kin";
+    if !IsDefined(launch) || launch.titlesGiven || Equals(MMT(probe), NameToString(probe)) {
       return;
     }
     launch.titlesGiven = true;
@@ -34,6 +37,7 @@ public class MMTitles extends MMTitlesBase {
   }
 
   public func Check(game: GameInstance) -> Void {
+    this.Register(game);
     let jobs = MMJobBook.Get(game);
     let code = MMCodeBook.Get(game);
     let clan = MMClanBook.Get(game);

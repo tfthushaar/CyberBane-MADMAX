@@ -113,7 +113,7 @@ public class MMRelaySite extends BrowserEventsListener {
     }
     let k = 0;
     for label in data.actions {
-      let button = this.Text(col, "[ " + label + " ]", 48, n"Semibold", MMSiteAmber());
+      let button = this.Text(col, MMTf(n"CyberbaneMadmax-Site-Button", [label]), 48, n"Semibold", MMSiteAmber());
       button.SetMargin(new inkMargin(0.0, 24.0, 0.0, 0.0));
       this.Hook(button, StringToName("mmact" + IntToString(k)));
       k += 1;

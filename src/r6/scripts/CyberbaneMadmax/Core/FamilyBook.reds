@@ -6,6 +6,8 @@ module CyberbaneMadmax
 public class MMFamilyBook extends ScriptableSystem {
   // The warlord holding a toll now (Cyberbane's Rival id, 0 for none), when the next may set up, and tolls V broke.
   private persistent let m_warlord: Int32;
+  // When the warlord's week ends (game time, as Cyberbane holds it).
+  private persistent let m_warlordUntil: Float;
   private persistent let m_nextWarlordAt: Float;
   private persistent let m_tollsBroken: Int32;
   // The next time a nation may ask for one of V's crew, and the nation whose question waits (its index plus one).
@@ -28,6 +30,7 @@ public class MMFamilyBook extends ScriptableSystem {
 
   public func Clear() -> Void {
     this.m_warlord = 0;
+    this.m_warlordUntil = 0.0;
     this.m_nextWarlordAt = 0.0;
     this.m_tollsBroken = 0;
     this.m_crewAskAt = 0.0;
@@ -41,6 +44,8 @@ public class MMFamilyBook extends ScriptableSystem {
 
   public func Warlord() -> Int32 { return this.m_warlord; }
   public func SetWarlord(id: Int32) -> Void { this.m_warlord = id; }
+  public func WarlordUntil() -> Float { return this.m_warlordUntil; }
+  public func SetWarlordUntil(t: Float) -> Void { this.m_warlordUntil = t; }
   public func NextWarlordAt() -> Float { return this.m_nextWarlordAt; }
   public func SetNextWarlordAt(t: Float) -> Void { this.m_nextWarlordAt = t; }
   public func TollsBroken() -> Int32 { return this.m_tollsBroken; }

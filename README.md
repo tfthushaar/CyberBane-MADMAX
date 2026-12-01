@@ -131,6 +131,24 @@ Cyberbane's **Factions** stops the work that needs them.
 - Everything Cyberbane works with, MADMAX works with: every person, car and crate it puts in the world comes through
   Cyberbane, under Cyberbane's limits.
 
+## Translating
+
+Every line MADMAX shows is in `r6\scripts\CyberbaneMadmax\Localization\en-us\English.reds`. To translate it:
+
+1. Copy that file into a folder of your own beside MADMAX's, for example `r6\scripts\CyberbaneMadmax_de\German.reds`,
+   so updating MADMAX never overwrites your work.
+2. In your copy, rename `MMLocalizationEnUs` to `CyberbaneMadmaxText_` and your game language with its dash as an
+   underscore: `CyberbaneMadmaxText_de_de`, `CyberbaneMadmaxText_fr_fr`, `CyberbaneMadmaxText_pt_br` and so on. Change the
+   `module` line to one of your own.
+3. Translate the second text in each line and leave the first, the key, as it is. `{0}` and `{1}` are filled in by the
+   game and can go wherever your language needs them; the note above a line says what fills them.
+
+The top of the file explains the rest. Lines you have not translated yet show in English. After an update,
+`python tools/check_loc.py --changed-since <your version's tag or commit>` lists the lines that were added or changed.
+The log says whether your translation loaded ("Translation for ... loaded"), and once a launch whether translations can
+load at all ("Translations can load here"). Share your translation as a mod of its own on Nexus, with MADMAX as a
+requirement. Cyberbane and the Corpo Expansion are translated the same way, each with its own file.
+
 ## Reporting a bug
 
 Open an issue on this page with your game version, your Cyberbane and MADMAX versions, your list of mods, and what you

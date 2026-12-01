@@ -12,6 +12,8 @@ public class MMFamily extends MMFamilyBase {
   private let m_ticks: Int32;
   // Whether the road was told this session that the Badlands are the nations' (Cyberbane keeps it for a session).
   private let m_heldSaid: Bool;
+  // Looks at a hold that ended before its week was out, while the word of who cleared it is on its way.
+  private let m_holdGone: Int32;
 
   private func S(game: GameInstance) -> ref<MMSettings> {
     let sys = MMSystem.Get(game);
@@ -36,6 +38,11 @@ public class MMFamily extends MMFamilyBase {
     let s = this.S(game);
     let book = MMFamilyBook.Get(game);
     if !IsDefined(book) || !s.enabled || !CyberbaneAPI.IsEnabled() {
+      return;
+    }
+    // While the story has the stage nothing new starts: no warlord, no question, no offer. A pyre's time still runs on
+    // the road clock, which stands still too.
+    if MMStoryHolds(game) {
       return;
     }
     if this.m_ticks % 15 == 4 {
@@ -342,10 +349,21 @@ public class MMFamily extends MMFamilyBase {
   private func WarlordTick(game: GameInstance, book: ref<MMFamilyBook>, s: ref<MMSettings>) -> Void {
     let w = book.Warlord();
     if w > 0 {
-      if !CyberbaneAPI.HoldActive(game, w) {
-        book.SetWarlord(0);   // the week ran out: the warlord moved on, and remains a Rival like any other
-        this.HeldTick(game);
+      if CyberbaneAPI.HoldActive(game, w) {
+        this.m_holdGone = 0;
+        return;
       }
+      // Ended before its week was out: V cleared it, and Cyberbane's word of that comes on its next tick. Waited for
+      // a little, then let go without a reward (strongholds switched off, or somebody else's doing).
+      if MMGameSeconds(game) < book.WarlordUntil() - 60.0 {
+        this.m_holdGone += 1;
+        if this.m_holdGone < 3 {
+          return;
+        }
+      }
+      this.m_holdGone = 0;
+      book.SetWarlord(0);   // the week ran out: the warlord moved on, and remains a Rival like any other
+      this.HeldTick(game);
       return;
     }
     let now = MMRoadNow(game);
@@ -378,6 +396,8 @@ public class MMFamily extends MMFamilyBase {
       return;
     }
     book.SetWarlord(id);
+    book.SetWarlordUntil(MMGameSeconds(game) + MMConfig.WarlordDays() * MMConfig.SecondsPerDay());
+    this.m_holdGone = 0;
     book.SetNextWarlordAt(now + (MMConfig.WarlordDays() + MMConfig.WarlordGapDays()) * MMConfig.SecondsPerDay());
     CyberbaneAPI.ClearDistrictHolder(game, n"Badlands");
     this.m_heldSaid = false;
@@ -408,10 +428,14 @@ public class MMFamily extends MMFamilyBase {
   // ---- The Badlands held ----------------------------------------------------------------------------------------
 
   // With a toll broken and no warlord on the road, the Badlands are the nations' for the session: no gang, war or crew
-  // takes them, and Cyberbane's Streets page says so. A new warlord ends it.
+  // takes them, and Cyberbane's Streets page says so. A new warlord ends it. V's own crew comes first: while it holds any
+  // of the Badlands, the nations hold none of it for V.
   private func HeldTick(game: GameInstance) -> Void {
     let book = MMFamilyBook.Get(game);
     if !IsDefined(book) || !this.S(game).warlords || book.TollsBroken() <= 0 || book.Warlord() > 0 || this.m_heldSaid {
+      return;
+    }
+    if CyberbaneAPI.TurfShareOf(game, n"Badlands", n"CB_Crew") > 0.0 {
       return;
     }
     if CyberbaneAPI.SetDistrictHolder(game, n"Badlands", n"Aldecaldos", n"CyberbaneMadmax-Holder-Nations") {

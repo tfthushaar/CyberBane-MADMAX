@@ -233,13 +233,16 @@ public class MMJobs extends MMJobsBase {
       this.m_live = true;
       this.m_fire.Start(game);   // the Fire's lines back in street talk
     }
+    let quiet = MMStoryHolds(game);
     if book.Kind() == MMJobNone() {
-      this.MaybeOffer(game, book, s);
+      if !quiet {
+        this.MaybeOffer(game, book, s);
+      }
     } else {
       this.Run(game, book);
     }
-    this.m_caravans.Tick(game, s, this.m_convoy > 0, this.m_ticks);
-    if s.share && this.m_ticks % 15 == 7 {
+    this.m_caravans.Tick(game, s, this.m_convoy > 0 || quiet, this.m_ticks);
+    if s.share && this.m_ticks % 15 == 7 && !quiet {
       this.SharesTick(game, book);
     }
     if this.m_ticks % 5 == 0 {
@@ -248,7 +251,9 @@ public class MMJobs extends MMJobsBase {
     }
     if this.m_ticks % 15 == 9 {
       this.ColdTick(game);
-      this.KinTick(game, s);
+      if !quiet {
+        this.KinTick(game, s);
+      }
     }
     this.m_fire.Tick(game);
     this.m_family.Tick(game);
@@ -1024,7 +1029,8 @@ public class MMJobs extends MMJobsBase {
     this.m_started = true;
     this.m_nearTicks = 0;
     this.m_ambush = 0;
-    this.m_pin = CyberbaneAPI.PinPlace(game, haul ? n"CyberbaneMadmax-Pin-Haul" : n"CyberbaneMadmax-Pin-Convoy", book.Point(0), book.Until());
+    this.m_pin = MMPin(game, haul ? n"CyberbaneMadmax-Pin-Haul" : n"CyberbaneMadmax-Pin-Convoy",
+                       haul ? n"CyberbaneMadmax-PinWhy-Haul" : n"CyberbaneMadmax-PinWhy-Convoy", book.Point(0), book.Until());
   }
 
   private func RunConvoy(game: GameInstance, book: ref<MMJobBook>, now: Float) -> Void {
@@ -1213,7 +1219,7 @@ public class MMJobs extends MMJobsBase {
       this.m_started = true;
       this.m_awayTicks = 0;
       this.m_scav = 0;
-      this.m_pin = CyberbaneAPI.PinPlace(game, n"CyberbaneMadmax-Pin-Claim", at, 0.0);
+      this.m_pin = MMPin(game, n"CyberbaneMadmax-Pin-Claim", n"CyberbaneMadmax-PinWhy-Claim", at, 0.0);
     }
     if Vector4.Distance(this.VPos(game), at) > MMConfig.ClaimReach() {
       this.m_awayTicks += 1;

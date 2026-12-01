@@ -19,13 +19,14 @@ public class MMCaravans extends IScriptable {
     return this.m_convoy > 0;
   }
 
-  public func Tick(game: GameInstance, s: ref<MMSettings>, jobConvoy: Bool, ticks: Int32) -> Void {
+  // `busy`: a job's convoy is out, or the story has the stage; either way no caravan sets out now.
+  public func Tick(game: GameInstance, s: ref<MMSettings>, busy: Bool, ticks: Int32) -> Void {
     if this.m_convoy > 0 {
       this.Watch(game);
       return;
     }
     // Nobody sets out while the Corpo Expansion's meeting is on in the Badlands (Corpo/Meeting).
-    if !s.caravans || jobConvoy || ticks % 30 != 11 || this.jobs.CorpoMeeting() || !CyberbaneAPI.FactionOn(n"Aldecaldos")
+    if !s.caravans || busy || ticks % 30 != 11 || this.jobs.CorpoMeeting() || !CyberbaneAPI.FactionOn(n"Aldecaldos")
        || CyberbaneAPI.GetStanding(game, n"Aldecaldos") <= -20.0 || !Equals(CyberbaneAPI.CurrentDistrict(game), n"Badlands") {
       return;
     }
@@ -75,7 +76,7 @@ public class MMCaravans extends IScriptable {
     this.m_nearTicks = 0;
     this.m_ambushNear = false;
     this.m_end = end;
-    this.m_pin = CyberbaneAPI.PinPlace(game, n"CyberbaneMadmax-Pin-Caravan", start, MMGameSeconds(game) + 7200.0);
+    this.m_pin = MMPin(game, n"CyberbaneMadmax-Pin-Caravan", n"CyberbaneMadmax-PinWhy-Caravan", start, MMGameSeconds(game) + 7200.0);
     MMLog.Info("An Aldecaldo caravan set out.");
   }
 

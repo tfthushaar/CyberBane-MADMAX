@@ -137,6 +137,9 @@ public class MMFire extends MMFireBase {
       return;
     }
     if !this.m_hasSpot {
+      if MMStoryHolds(game) {
+        return;   // no fire is lit while the story has the stage; the night's chance waits for it
+      }
       let night = this.NightKey(game);
       if this.m_night == night {
         return;   // one fire a night, and none once tonight's chance has passed
@@ -146,7 +149,7 @@ public class MMFire extends MMFireBase {
       return;
     }
     let d = Vector4.Distance(this.VPos(game), this.m_spot);
-    if this.m_post <= 0 && d <= MMConfig.FireNear() && !j.WorldBusy() {
+    if this.m_post <= 0 && d <= MMConfig.FireNear() && !j.WorldBusy() && !MMStoryHolds(game) {
       this.m_post = CyberbaneAPI.RequestPost(game, n"Aldecaldos", this.m_spot, MMConfig.FirePeople(), MMAldecaldoCrew());
       if this.m_post > 0 {
         MMLog.Info("V came to a nomad fire.");
@@ -194,7 +197,7 @@ public class MMFire extends MMFireBase {
   private func Light(game: GameInstance, at: Vector4) -> Void {
     this.m_spot = at;
     this.m_hasSpot = true;
-    this.m_pin = CyberbaneAPI.PinPlace(game, n"CyberbaneMadmax-Pin-Fire", at, 0.0);
+    this.m_pin = MMPin(game, n"CyberbaneMadmax-Pin-Fire", n"CyberbaneMadmax-PinWhy-Fire", at, 0.0);
     MMLog.Info("A nomad fire is lit near V.");
   }
 

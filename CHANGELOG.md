@@ -54,6 +54,17 @@ your crew and road warlords with 2.9.0.
   short Road card, and with Cyberbane 2.8.3 the nations leave the Gangs list too. Without the framework, everything stays
   on the Hub as before.
 
+**Translations**
+- MADMAX can now be translated: every line is in one English file, a translation is a mod of its own that MADMAX finds
+  by name, and lines not yet translated show in English. The README's Translating section says how.
+
+**Fitting into Cyberbane**
+- MADMAX starts nothing new while the story has the stage (a quest scene, or while you are down), as Cyberbane keeps
+  quiet in quests. What is already under way goes on.
+- Its map pins say what they are and why they are there, like Cyberbane's own.
+- The heavy leading a camp raid's second wave shows on Cyberbane's health bar.
+- The Badlands are never held for the Nations while your own crew holds any part of them.
+
 **Fixes**
 - Answering an old text that asked for money (a Share you had already paid from the Hub, a blood price that had lapsed,
   a ransom for a job already over) took the money for nothing. With Cyberbane 2.8.3 the old question is taken back;

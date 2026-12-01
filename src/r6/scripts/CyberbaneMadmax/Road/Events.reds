@@ -14,6 +14,8 @@ public class MMCampHandler extends CBEventKindHandler {
   private let m_wave: Int32;
   private let m_paired: Bool;
   private let m_raidSeen: Bool;
+  // The second wave's heavy is on Cyberbane's health bar.
+  private let m_barred: Bool;
   // 0 still going, 1 the camp held, 2 the camp fell.
   private let m_outcome: Int32;
 
@@ -23,6 +25,7 @@ public class MMCampHandler extends CBEventKindHandler {
     this.m_wave = 0;
     this.m_paired = false;
     this.m_raidSeen = false;
+    this.m_barred = false;
     this.m_outcome = 0;
   }
 
@@ -93,6 +96,15 @@ public class MMCampHandler extends CBEventKindHandler {
     }
     let campAlive = CyberbaneAPI.GroupAlive(game, this.m_camp);
     let raidAlive = CyberbaneAPI.GroupAlive(game, this.m_raid);
+    // The heavy who leads the second wave comes first in its group: on the health bar while V fights them.
+    if this.m_wave > 1 && !this.m_barred && raidAlive > 0 {
+      let bodies: array<EntityID>;
+      CyberbaneAPI.GroupBodies(game, this.m_raid, bodies);
+      if ArraySize(bodies) > 0 {
+        MMTrackOnBar(game, bodies[0]);
+        this.m_barred = true;   // asked once, whether or not this Cyberbane has the bar
+      }
+    }
     if raidAlive > 0 {
       this.m_raidSeen = true;
     }
