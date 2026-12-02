@@ -8,8 +8,11 @@
   game folder is touched. scc often lingers after a compile error instead of exiting, so it is polled and stopped rather
   than waited on. Runs tools/check_loc.py and tools/checks.py first.
 
-  Check all four before a release: with Cyberbane, without it (MADMAX must compile to nothing, never break the install),
-  without Mod Settings, and on every game patch MADMAX claims (point -GameDir/-Cache/-Scc at the 2.31 toolchain).
+  Check all of these before a release: with Cyberbane, without it (MADMAX must compile to nothing, never break the
+  install), without Mod Settings, on every game patch MADMAX claims (point -GameDir/-Cache/-Scc at the 2.31 toolchain),
+  and against every Cyberbane release MADMAX says it runs on (-CyberbaneRelease <commit>: Cyberbane as it was released,
+  taken from its repo). Today's Cyberbane carries every newer API call, so a call added after a release compiles against
+  it and still stops every script mod for a player on that release (Corpo 1.0.0 did, with TurfHolder on 2.7.5-2.8.9).
 
 .EXAMPLE
   ./tools/validate.ps1 -GameDir "D:\SteamLibrary\steamapps\common\Cyberpunk 2077" -CyberbaneDir "..\CyberBane"
@@ -23,6 +26,7 @@ param(
   [string]$ModSettingsDir = '',
   [switch]$NoCyberbane,
   [switch]$NoModSettings,
+  [string]$CyberbaneRelease = '',
   [int]$TimeoutSeconds = 240
 )
 
@@ -30,6 +34,18 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $mm = Join-Path $root 'src/r6/scripts/CyberbaneMadmax'
 $cb = Join-Path $CyberbaneDir 'src/r6/scripts/Cyberbane'
+# Cyberbane as released at that commit, from its repo, in place of the working tree.
+$snap = ''
+if ($CyberbaneRelease -and -not $NoCyberbane) {
+  $snap = Join-Path ([System.IO.Path]::GetTempPath()) ("madmax-cb-" + [Guid]::NewGuid().ToString('N'))
+  New-Item -ItemType Directory -Path $snap -Force | Out-Null
+  $zip = Join-Path $snap 'cb.zip'
+  & git -C $CyberbaneDir archive --format=zip -o $zip $CyberbaneRelease src/r6/scripts/Cyberbane
+  if ($LASTEXITCODE -ne 0) { throw "git archive of Cyberbane at $CyberbaneRelease failed." }
+  Expand-Archive -Path $zip -DestinationPath $snap -Force
+  $cb = Join-Path $snap 'src/r6/scripts/Cyberbane'
+  Write-Host "Against Cyberbane as released at $CyberbaneRelease."
+}
 if (-not $Scc) { $Scc = Join-Path $GameDir 'engine/tools/scc.exe' }
 if (-not $Cache) { $Cache = Join-Path $GameDir 'r6/cache/final.redscripts' }
 if (-not $CodewareScripts) { $CodewareScripts = Join-Path $GameDir 'red4ext/plugins/Codeware/Scripts' }
@@ -90,4 +106,5 @@ try {
 }
 finally {
   if (Test-Path $sandbox) { Remove-Item $sandbox -Recurse -Force -ErrorAction SilentlyContinue }
+  if ($snap -and (Test-Path $snap)) { Remove-Item $snap -Recurse -Force -ErrorAction SilentlyContinue }
 }

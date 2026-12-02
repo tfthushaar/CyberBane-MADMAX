@@ -434,13 +434,18 @@ public class MMFamily extends MMFamilyBase {
   // of the Badlands, the nations hold none of it for V.
   private func HeldTick(game: GameInstance) -> Void {
     let book = MMFamilyBook.Get(game);
-    if !IsDefined(book) || !this.S(game).warlords || book.TollsBroken() <= 0 || book.Warlord() > 0 || this.m_heldSaid {
+    if !IsDefined(book) || !this.S(game).warlords || book.TollsBroken() <= 0 || book.Warlord() > 0 {
+      return;
+    }
+    // Asked of Cyberbane each time, never remembered: Cyberbane lets go of a fixed holder when a save loads, and a flag
+    // of MADMAX's own then kept the Badlands unheld for the rest of the session. A fixed holder is the whole share.
+    if CyberbaneAPI.TurfShareOf(game, n"Badlands", n"Aldecaldos") >= 0.99 {
       return;
     }
     if CyberbaneAPI.TurfShareOf(game, n"Badlands", n"CB_Crew") > 0.0 {
       return;
     }
-    if CyberbaneAPI.SetDistrictHolder(game, n"Badlands", n"Aldecaldos", n"CyberbaneMadmax-Holder-Nations") {
+    if CyberbaneAPI.SetDistrictHolder(game, n"Badlands", n"Aldecaldos", n"CyberbaneMadmax-Holder-Nations") && !this.m_heldSaid {
       this.m_heldSaid = true;
       MMLog.Info("The Badlands are the nations' for now.");
     }

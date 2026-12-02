@@ -215,8 +215,8 @@ public class MMLocalizationEnUs extends ModLocalizationPackage {
     this.Text("CyberbaneMadmax-Pin-Haul", "Nomad freight");
     this.Text("CyberbaneMadmax-Pin-Claim", "Salvage claim");
     this.Text("CyberbaneMadmax-Pin-Caravan", "Aldecaldo caravan");
-    this.Text("CyberbaneMadmax-Event-Camp", "Camp under raid");
-    this.Text("CyberbaneMadmax-Event-Star", "Downed AV");
+    this.Text("CyberbaneMadmax-Event-Camp", "Wraiths raiding an Aldecaldo camp");
+    this.Text("CyberbaneMadmax-Event-Star", "Downed AV, raffen at it");
     this.Text("CyberbaneMadmax-Event-Ransom", "Raffen hold-out");
     // {0} corporation, {1} where it sets off, {2} the time, {3} where it is going
     this.Text("CyberbaneMadmax-Offer-Convoy", "{0} freight sets off from {1} at {2}, heading for {3}. Be at {1} when it rolls and stop it before it gets anywhere. We'll take our share of what's inside.");
@@ -240,6 +240,8 @@ public class MMLocalizationEnUs extends ModLocalizationPackage {
     this.Text("CyberbaneMadmax-Answer-Ride", "I'll ride with it.");
     this.Text("CyberbaneMadmax-Answer-Coming", "On my way.");
     this.Text("CyberbaneMadmax-Answer-Cant", "Can't make it.");
+    this.Text("CyberbaneMadmax-Job-TooLate", "Too late, it's already rolling. Answer sooner next time.");
+    this.Text("CyberbaneMadmax-Job-TooLateEvent", "Too late to count on you. We go without you. Come if you can.");
     this.Text("CyberbaneMadmax-Answer-Hunt", "I'll find them.");
     this.Text("CyberbaneMadmax-Answer-NotMine", "Not my fight.");
     this.Text("CyberbaneMadmax-Answer-Hold", "I'll hold it.");

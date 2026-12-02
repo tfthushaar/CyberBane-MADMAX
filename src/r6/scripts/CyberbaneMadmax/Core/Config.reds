@@ -40,6 +40,9 @@ public abstract class MMConfig {
   public static func JobRetryGap() -> Float = 1800.0
   public static func JobLookEveryTicks() -> Int32 = 15
   public static func JobAnswerWait() -> Float = 3600.0
+  // A yes counts only while V can still make the job: a convoy's or a haul's start, an event's end, at least this far off
+  // (Road/Jobs.reds, StillReachable). The start comes sooner after the offer than the answer's own wait runs out.
+  public static func JobAnswerLead() -> Float = 600.0
   public static func BidChance() -> Float = 0.25
 
   // ---- Convoys and hauls: they set off from a named place at a named time, and V meets them there.

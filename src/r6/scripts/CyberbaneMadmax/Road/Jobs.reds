@@ -944,6 +944,20 @@ public class MMJobs extends MMJobsBase {
       return this.RansomAnswered(game, book, choice, paid);
     }
     if choice == 0 {
+      // A yes that comes too late to keep is no promise: an event goes ahead without V's word, a convoy or a haul has
+      // gone, and V is told which.
+      if !this.StillReachable(game, book) {
+        let event = MMJobIsEvent(book.Kind());
+        CyberbaneAPI.SendAside(game, MMOffererSender(book.Offerer()),
+                               MMT(event ? n"CyberbaneMadmax-Job-TooLateEvent" : n"CyberbaneMadmax-Job-TooLate"));
+        if event {
+          book.SetState(MMJobAccepted());
+          book.SetPromised(false);
+        } else {
+          this.Finish(game, book, MMEndDeclined());
+        }
+        return false;
+      }
       this.Accept(game, book, true);
       return false;
     }
@@ -975,8 +989,15 @@ public class MMJobs extends MMJobsBase {
       return true;
     }
     book.SetState(MMJobAccepted());
-    book.SetPromised(choice == 1);
+    book.SetPromised(choice == 1 && this.StillReachable(game, book));
     return false;
+  }
+
+  // Could V still make this job if V said yes now? A convoy or a haul sets off from its start at From; an event runs
+  // through its window to Until. Either has to be at least JobAnswerLead away, on the game's clock the job is set by.
+  private func StillReachable(game: GameInstance, book: ref<MMJobBook>) -> Bool {
+    let end = MMJobIsEvent(book.Kind()) ? book.Until() : book.From();
+    return MMGameSeconds(game) <= end - MMConfig.JobAnswerLead();
   }
 
   private func Accept(game: GameInstance, book: ref<MMJobBook>, promised: Bool) -> Void {
@@ -992,8 +1013,10 @@ public class MMJobs extends MMJobsBase {
 
   private func Run(game: GameInstance, book: ref<MMJobBook>) -> Void {
     let kind = book.Kind();
-    // A question nobody answered: an event goes ahead unpromised, anything else is withdrawn.
-    if book.State() == MMJobOffered() && MMRoadNow(game) - book.OfferedAt() > MMConfig.JobAnswerWait() {
+    // A question nobody answered, or one V could no longer keep if V answered it now: an event goes ahead unpromised,
+    // anything else is withdrawn.
+    if book.State() == MMJobOffered()
+       && (MMRoadNow(game) - book.OfferedAt() > MMConfig.JobAnswerWait() || !this.StillReachable(game, book)) {
       if MMJobIsEvent(kind) {
         MMSettleAsk(game, kind == MMJobRansom() ? MMAldecaldosSender() : MMOffererSender(book.Offerer()), book.Serial());
         book.SetState(MMJobAccepted());

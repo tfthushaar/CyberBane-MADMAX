@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.0.2 (2 December 2026)
+
+**Fixes**
+- A job can no longer be taken after it is too late to make. A convoy's or a haul's question closes once it sets off too
+  soon for you to reach it, and an event's once there is too little of it left; a late yes is told so. Before, a yes to
+  a convoy that had already left broke your word at once.
+- A camp raid's and a downed AV's map pins now say who is there: Wraiths raiding an Aldecaldo camp, raffen at the wreck.
+- The Badlands go back to the Nomad Nations after you load a save, once they have earned them, instead of standing
+  unheld for the rest of the session.
+
+## 1.0.1 (2 December 2026)
+
+**Fixes**
+- Convoys and trucks are met where they set off. One you are not at goes on without you, a promise to meet it broken;
+  one you were there for but Cyberbane couldn't put on the road is nobody's fault. Before, a convoy chased along a hilly
+  road could stay out of sight and still count against you. With Cyberbane 2.9.1 their cars start on the road, never on
+  a footbridge or an overpass.
+
 ## 1.0.0
 
 The full expansion. Everything from 0.1.0 still runs on Cyberbane 2.7.5; the rest switches on with newer Cyberbanes:
@@ -77,10 +95,6 @@ your crew and road warlords with 2.9.0.
 - Switching MADMAX off now sends home everything it has out in the world (a fire, riders, a caravan) instead of
   leaving them standing.
 - A downed AV whose recovery team Cyberbane couldn't send no longer keeps asking for one.
-- Convoys and trucks are met where they set off. One you are not at goes on without you, a promise to meet it broken;
-  one you were there for but Cyberbane couldn't put on the road is nobody's fault. Before, a convoy chased along a hilly
-  road could stay out of sight and still count against you. With Cyberbane 2.9.1 their cars start on the road, never on
-  a footbridge or an overpass.
 
 **Smaller changes**
 - The road's clocks stop when Cyberbane's do: during the story, a scene, or while you are down.
