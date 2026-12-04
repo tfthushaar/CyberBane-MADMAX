@@ -149,7 +149,7 @@ public class MMFire extends MMFireBase {
       return;
     }
     let d = Vector4.Distance(this.VPos(game), this.m_spot);
-    if this.m_post <= 0 && d <= MMConfig.FireNear() && !j.WorldBusy() && !MMStoryHolds(game) {
+    if this.m_post <= 0 && d <= MMConfig.FireNear() && !j.WorldBusyNear(game, this.m_spot) && !MMStoryHolds(game) {
       this.m_post = CyberbaneAPI.RequestPost(game, n"Aldecaldos", this.m_spot, MMConfig.FirePeople(), MMAldecaldoCrew());
       if this.m_post > 0 {
         MMLog.Info("V came to a nomad fire.");

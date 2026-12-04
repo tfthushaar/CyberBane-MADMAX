@@ -83,6 +83,7 @@ public func MMRefund(game: GameInstance, price: Int32, sender: CName) -> Void {
 public class MMCore extends MMCoreBase {
   private let m_listener: ref<MMListener>;
   private let m_answers: ref<MMCoreAnswers>;
+  private let m_bloodAsked: Bool;   // the open blood price has been put this session
   private let m_jobs: ref<MMJobsBase>;
   private let m_card: ref<CBHubCardSpec>;
   private let m_ticks: Int32;
@@ -98,6 +99,7 @@ public class MMCore extends MMCoreBase {
   private let m_cardOn: Bool;
 
   public func Start(game: GameInstance) -> Void {
+    this.m_bloodAsked = false;
     this.RegisterNations();
     this.RegisterSenders(game);
     if !IsDefined(this.m_listener) {
@@ -157,6 +159,7 @@ public class MMCore extends MMCoreBase {
       }
       this.RefreshCard(game, book);
       this.BloodExpiry(game);
+      this.BloodAgain(game);
       if !this.m_cardOn && !MMSiteOn(game) {
         this.MakeCard(game);   // the browser's extension was switched off: the card comes back to the Hub
         this.ListNations(game);
@@ -198,7 +201,9 @@ public class MMCore extends MMCoreBase {
     CyberbaneAPI.RegisterSender(game, MMBakkerSender(), n"CyberbaneMadmax-Sender-Bakker");
     let i = 0;
     while i < MMNationCount() {
-      CyberbaneAPI.RegisterSender(game, MMNationSender(i), MMNationNameKey(i));
+      // A name of their own: Cyberbane before 2.9.1 turns down a contact called what a faction is, and the nations never
+      // got a word through.
+      CyberbaneAPI.RegisterSender(game, MMNationSender(i), MMNationSenderKey(i));
       i += 1;
     }
   }
@@ -424,6 +429,7 @@ public class MMCore extends MMCoreBase {
     if IsDefined(jobs) && jobs.State() == MMJobOffered() && jobs.Offerer() == MMOffererAldecaldos() {
       return false;
     }
+    MMKinQuestionGone(game);   // it takes the place of theirs, which is put again later
     let now = MMRoadNow(game);
     if clan.BloodSince(now - MMConfig.BloodMonthDays() * MMConfig.SecondsPerDay()) > 0 {
       if s.texts {
@@ -441,8 +447,29 @@ public class MMCore extends MMCoreBase {
       return false;
     }
     clan.OpenBlood(lives, price, now);
+    this.m_bloodAsked = true;
     clan.NoteAsk(MMTokenBlood(), price);
     return true;
+  }
+
+  // A blood price still open when V loaded: its question went with the session, and is put again.
+  private func BloodAgain(game: GameInstance) -> Void {
+    let clan = MMClanBook.Get(game);
+    let jobs = MMJobBook.Get(game);
+    if this.m_bloodAsked || !IsDefined(clan) || !clan.BloodOpen() || MMStoryHolds(game)
+       || (IsDefined(jobs) && jobs.State() == MMJobOffered() && jobs.Offerer() == MMOffererAldecaldos()) {
+      return;
+    }
+    this.m_bloodAsked = true;
+    MMKinQuestionGone(game);
+    let price = clan.BloodPriceOpen();
+    let options: array<String>;
+    ArrayPush(options, MMT(n"CyberbaneMadmax-Blood-Pay"));
+    ArrayPush(options, MMT(n"CyberbaneMadmax-Blood-Refuse"));
+    if CyberbaneAPI.AskPriced(game, MMAldecaldosSender(), MMTf(n"CyberbaneMadmax-Blood-Ask", [IntToString(price)]),
+                              options, price, MMTokenBlood(), this.m_answers) {
+      clan.NoteAsk(MMTokenBlood(), price);
+    }
   }
 
   // True when a price paid for it was used.

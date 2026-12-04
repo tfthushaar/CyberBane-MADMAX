@@ -27,6 +27,17 @@ public func MMNationIndex(id: CName) -> Int32 {
   return -1;
 }
 
+// What a nation's contact is called on V's phone.
+public func MMNationSenderKey(i: Int32) -> CName {
+  switch i {
+    case 0: return n"CyberbaneMadmax-Sender-SnakeNation";
+    case 1: return n"CyberbaneMadmax-Sender-MetaCorp";
+    case 2: return n"CyberbaneMadmax-Sender-Jodes";
+    case 3: return n"CyberbaneMadmax-Sender-Thelas";
+    default: return n"";
+  }
+}
+
 public func MMNationNameKey(i: Int32) -> CName {
   switch i {
     case 0: return n"CyberbaneMadmax-Nation-SnakeNation";

@@ -50,7 +50,7 @@ public abstract class MMConfig {
   public static func ConvoyWindowSeconds() -> Float = 7200.0
   public static func ConvoySpeed() -> Float = 14.0
   // How long after setting off a convoy must be on the road, and how near its start V counts as having been there.
-  public static func ConvoyMeetSeconds() -> Float = 90.0
+  public static func ConvoyMeetSeconds() -> Float = 360.0
   public static func ConvoyMeetReach() -> Float = 300.0
   // In a sandstorm the road crawls.
   public static func StormConvoySpeed() -> Float = 9.0

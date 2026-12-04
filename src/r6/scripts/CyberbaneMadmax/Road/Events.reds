@@ -294,10 +294,7 @@ public class MMRansomHandler extends CBEventKindHandler {
     spec.at = ev.at;
     spec.onVsSide = false;
     spec.grade = CBApiGradeCrew();
-    this.m_keepers = CyberbaneAPI.RequestGroup(game, spec);
-    if this.m_keepers <= 0 {
-      return 0;
-    }
+    // The captive first: with no room for them the hold-out was cleared and counted as lost.
     let held = new CBSpawnSpec();
     held.faction = n"Aldecaldos";
     held.records = MMCaptive();
@@ -307,6 +304,15 @@ public class MMRansomHandler extends CBEventKindHandler {
     held.onVsSide = true;
     held.grade = CBApiGradeCrew();
     this.m_captive = CyberbaneAPI.RequestGroup(game, held);
+    if this.m_captive <= 0 {
+      return 0;
+    }
+    this.m_keepers = CyberbaneAPI.RequestGroup(game, spec);
+    if this.m_keepers <= 0 {
+      CyberbaneAPI.ReleaseGroup(game, this.m_captive);
+      this.m_captive = 0;
+      return 0;
+    }
     MMLog.Info("The raffen's hold-out is in place.");
     return this.m_keepers;
   }

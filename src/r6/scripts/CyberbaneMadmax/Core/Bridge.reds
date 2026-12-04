@@ -445,3 +445,55 @@ public func MMSettingsUnlisten(s: ref<IScriptable>) -> Void {
 @if(!ModuleExists("ModSettingsModule"))
 public func MMSettingsUnlisten(s: ref<IScriptable>) -> Void {
 }
+
+// Pay for work on the road, by the player's "How much Cyberbane pays" where Cyberbane can apply it. What is handed back
+// to V (a refund) goes through MMPay as it was.
+@if(ModuleExists("Cyberbane.Api6"))
+public func MMReward(game: GameInstance, amount: Int32) -> Void {
+  CyberbaneAPI.PayV(game, amount);
+}
+@if(!ModuleExists("Cyberbane.Api6"))
+public func MMReward(game: GameInstance, amount: Int32) -> Void {
+  MMPay(game, amount);
+}
+
+// A convoy's speed in metres a second. Cyberbane before 2.8.1 moves it by the game's clock, about eight times faster, and
+// it was gone before anybody could meet it.
+@if(ModuleExists("Cyberbane.Api3"))
+public func MMRoadSpeed(speed: Float) -> Float = speed
+@if(!ModuleExists("Cyberbane.Api3"))
+public func MMRoadSpeed(speed: Float) -> Float = speed / 8.0
+
+// The Aldecaldos' offer to ride with V is no longer waiting for an answer (a load, another question in its place): put
+// again later. Only while it was open: a no stays a no.
+public func MMKinQuestionGone(game: GameInstance) -> Void {
+  let clan = MMClanBook.Get(game);
+  if IsDefined(clan) && clan.TakeAsk(MMTokenKin()) > 0 {
+    clan.ClearKinOffered();
+  }
+}
+
+// The corporation a whistleblower ran from, kept over a load in the clan book's list of open matters.
+func MMExodusFactions() -> array<CName> {
+  let out: array<CName> = [n"Militech", n"Arasaka", n"KangTao", n"Biotechnica", n"Petrochem"];
+  return out;
+}
+
+public func MMKeepExodus(game: GameInstance, faction: CName) -> Void {
+  let clan = MMClanBook.Get(game);
+  let all = MMExodusFactions();
+  if IsDefined(clan) {
+    clan.NoteAsk(990001, ArrayFindFirst(all, faction) + 1);   // 0 forgets it
+  }
+}
+
+public func MMKeptExodus(game: GameInstance) -> CName {
+  let clan = MMClanBook.Get(game);
+  let all = MMExodusFactions();
+  let i = IsDefined(clan) ? clan.TakeAsk(990001) : 0;
+  if i <= 0 || i > ArraySize(all) {
+    return n"";
+  }
+  clan.NoteAsk(990001, i);
+  return all[i - 1];
+}

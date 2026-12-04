@@ -62,8 +62,8 @@ public class MMCaravans extends IScriptable {
     spec.vehicles = MMCaravanCars(MMConvoyFriendly(spec));
     spec.crew = MMAldecaldoCrew();
     spec.route = route;
-    spec.startsIn = 120.0;
-    spec.speed = MMConfig.CaravanSpeed();
+    spec.startsIn = MMConfig.ConvoyLeadSeconds();   // time to ride to where it sets off, as a job's convoy gives
+    spec.speed = MMRoadSpeed(MMConfig.CaravanSpeed());
     spec.hostile = false;
     spec.rams = false;
     spec.leadFlees = false;

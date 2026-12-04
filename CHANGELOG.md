@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.3 (4 December 2026)
+
+**Fixes**
+- Raffen hunts, salvage claims and stranded families can be taken again. Their question was gone seconds after it came.
+- The four nations can text you on every Cyberbane this works with. Their contacts have names of their own now.
+- Waiting at an event nobody could reach, being held up by the story, or switching a job off no longer breaks your word.
+- Convoys and caravans give you time to get there, and can be met on older versions of Cyberbane.
+- Questions left open when you save are asked again: the Aldecaldo who wants to ride with you, and the black box.
+- The Aldecaldo who joins your crew counts as family (with Cyberbane 2.9.4).
+- Road pay follows "How much Cyberbane pays".
+- Ransom rescues no longer fail for lack of room, and nomad fires have people at them while a job is on elsewhere.
+
 ## 1.0.2 (2 December 2026)
 
 **Fixes**

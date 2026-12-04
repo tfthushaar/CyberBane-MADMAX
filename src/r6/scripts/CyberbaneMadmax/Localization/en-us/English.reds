@@ -39,6 +39,10 @@ public class MMLocalizationEnUs extends ModLocalizationPackage {
   }
 
   private func DefineNations() -> Void {
+    this.Text("CyberbaneMadmax-Sender-SnakeNation", "Snake Nation camp");
+    this.Text("CyberbaneMadmax-Sender-MetaCorp", "MetaCorp desk");
+    this.Text("CyberbaneMadmax-Sender-Jodes", "Jodes camp");
+    this.Text("CyberbaneMadmax-Sender-Thelas", "Thelas camp");
     this.Text("CyberbaneMadmax-Nation-SnakeNation", "Snake Nation");
     this.Text("CyberbaneMadmax-Nation-MetaCorp", "MetaCorp");
     this.Text("CyberbaneMadmax-Nation-Jodes", "Jodes");
@@ -232,7 +236,7 @@ public class MMLocalizationEnUs extends ModLocalizationPackage {
     this.Text("CyberbaneMadmax-Offer-Hunt", "{0}. Cast out for {1}. Raffen now, and still breathing. The clan wants them gone, and pays for it.");
     this.Text("CyberbaneMadmax-Offer-Claim", "That wreck's worth something to us. Hold it till our truck gets there, an hour maybe. The raffen will smell it.");
     // {0} where they are held, {1} eddies, {2} the time
-    this.Text("CyberbaneMadmax-Offer-Ransom", "Raffen took one of ours from the fire. They want {1} for them, through the Nomad Relay. Or go and get them: they're holding them near {0}, from about {2}.");
+    this.Text("CyberbaneMadmax-Offer-Ransom", "Raffen took one of ours from the fire. They want {1} for them: answer here. Or go and get them: they're holding them near {0}, from about {2}.");
     // {0} the nation that made the offer
     this.Text("CyberbaneMadmax-Bid", "Heard {0} offered you a job. We wanted that one. Carry it for them and our work goes to other hands for a while.");
     this.Text("CyberbaneMadmax-Answer-In", "I'm in.");
