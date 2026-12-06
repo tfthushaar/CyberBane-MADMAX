@@ -935,16 +935,16 @@ public class MMJobs extends MMJobsBase {
   public func OnAnswer(game: GameInstance, token: Int32, choice: Int32, paid: Bool) -> Void {
     let clan = MMClanBook.Get(game);
     let price = IsDefined(clan) ? clan.TakeAsk(token) : 0;
-    if !this.Answered(game, token, choice, paid) && paid {
+    if !this.Answered(game, token, choice, paid, price) && paid {
       MMRefund(game, price, token >= MMTokenShare() ? MMNationSender(token - MMTokenShare()) : MMAldecaldosSender());
     }
   }
 
   // True when a price paid with the answer was used.
-  private func Answered(game: GameInstance, token: Int32, choice: Int32, paid: Bool) -> Bool {
+  private func Answered(game: GameInstance, token: Int32, choice: Int32, paid: Bool, price: Int32) -> Bool {
     let book = MMJobBook.Get(game);
     if token >= MMTokenShare() {
-      return this.ShareAnswered(game, token - MMTokenShare(), choice, paid);
+      return this.ShareAnswered(game, token - MMTokenShare(), choice, paid, price);
     }
     if token == MMTokenBox() {
       this.BoxAnswered(game, choice);
@@ -1851,15 +1851,15 @@ public class MMJobs extends MMJobsBase {
   }
 
   // True when the price paid went to a share still owed.
-  private func ShareAnswered(game: GameInstance, nation: Int32, choice: Int32, paid: Bool) -> Bool {
+  // `price`: what the question asked and V paid, taken off the asks once already (OnAnswer). Taken again here it read 0,
+  // and paying one convoy's share cleared every share owed since.
+  private func ShareAnswered(game: GameInstance, nation: Int32, choice: Int32, paid: Bool, price: Int32) -> Bool {
     let code = MMCodeBook.Get(game);
     if !IsDefined(code) || nation < 0 || nation >= MMNationCount() || choice != 0 || !paid || code.Owed(nation) <= 0 {
       return false;
     }
     // What the question asked for: a second convoy's share since then is still owed.
     let owed = code.Owed(nation);
-    let clan = MMClanBook.Get(game);
-    let price = IsDefined(clan) ? clan.TakeAsk(MMTokenShare() + nation) : 0;
     this.SharePaid(game, code, nation);
     if price > 0 && owed > price {
       code.AddOwed(nation, owed - price, MMRoadNow(game));
@@ -2204,7 +2204,7 @@ public class MMJobs extends MMJobsBase {
           ArrayPush(handles, h);
         }
         // A board seat is said by the nation it offends, once; an Internship by the camp, when it starts.
-        if !MMMaskHas(had, bit) && !this.AnyInternship() && texts {
+        if h > 0 && !MMMaskHas(had, bit) && !this.AnyInternship() && texts {
           CyberbaneAPI.SendAside(game, MMNationSender(i), MMTf(n"CyberbaneMadmax-Corpo-BoardCold", [MMCorpLabel(MMNationHates(i))]));
         }
       }
@@ -2223,7 +2223,8 @@ public class MMJobs extends MMJobsBase {
       return;
     }
     if !clan.Kin() {
-      if CyberbaneAPI.GetStanding(game, n"Aldecaldos") < MMConfig.KinStanding() {
+      // By what V earned: a stance set by hand under Cyberbane's How gangs and corps see you makes nobody kin for good.
+      if MMEarnedStanding(game, n"Aldecaldos", CyberbaneAPI.GetStanding(game, n"Aldecaldos")) < MMConfig.KinStanding() {
         return;
       }
       clan.SetKin();

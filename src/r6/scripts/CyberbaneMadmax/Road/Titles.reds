@@ -51,8 +51,8 @@ public class MMTitles extends MMTitlesBase {
     this.Earn(game, n"MM_FRIEND_OF_THE_FIRE", jobs.Done(MMJobCamp()) >= MMConfig.TitleCamps());
     this.Earn(game, n"MM_WORD_KEPT", code.Kept() >= MMConfig.TitleWordKept() && code.Broken() == 0);
     // With the raffen and against the clans: a title nobody wants.
-    this.Earn(game, n"MM_RAFFEN", CyberbaneAPI.GetStanding(game, n"Wraiths") >= MMConfig.TitleRaffenWraiths()
-                                  && CyberbaneAPI.GetStanding(game, n"Aldecaldos") <= MMConfig.TitleRaffenClans());
+    this.Earn(game, n"MM_RAFFEN", MMEarnedStanding(game, n"Wraiths", CyberbaneAPI.GetStanding(game, n"Wraiths")) >= MMConfig.TitleRaffenWraiths()
+                                  && MMEarnedStanding(game, n"Aldecaldos", CyberbaneAPI.GetStanding(game, n"Aldecaldos")) <= MMConfig.TitleRaffenClans());
   }
 
   private func Earn(game: GameInstance, id: CName, earned: Bool) -> Void {

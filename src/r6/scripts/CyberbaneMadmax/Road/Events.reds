@@ -147,6 +147,7 @@ public class MMStarHandler extends CBEventKindHandler {
   public let corp: Int32;
   public let hired: Bool;
   private let m_av: Int32;
+  private let m_avFrom: Float;   // the event (its start) the wreck was laid for: kept across its own tries only
   private let m_salv: Int32;
   private let m_rec: Int32;
   private let m_ticks: Int32;
@@ -169,10 +170,17 @@ public class MMStarHandler extends CBEventKindHandler {
   }
 
   public func Place(game: GameInstance, ev: ref<CBStreetEvent>) -> Int32 {
+    // A wreck laid on an earlier try is kept: each try used to drop its handle and lay another, up to Cyberbane's
+    // ceiling for add-on vehicles, and only the last was ever taken away.
+    let av = AbsF(this.m_avFrom - ev.from) < 0.01 ? this.m_av : 0;
     this.Clear();
+    this.m_av = av;
+    this.m_avFrom = ev.from;
     // The wreck: an empty AV, wrecked by the game's own visual damage. Placed only out of V's sight, so it may take a
     // few tries; the black box does not wait for it.
-    this.m_av = CyberbaneAPI.RequestVehicle(game, MMDownedAv(this.corp), ev.at, true);
+    if this.m_av <= 0 {
+      this.m_av = CyberbaneAPI.RequestVehicle(game, MMDownedAv(this.corp), ev.at, true);
+    }
     let spec = new CBSpawnSpec();
     spec.faction = n"Wraiths";
     spec.records = MMWraithCrew();

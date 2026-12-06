@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.4 (6 December 2026)
+
+**Fixes**
+- Paying a nation's Share by text pays that Share. Another convoy's share since the question came stays owed; paying
+  the first used to wipe them all for free.
+- A downed AV leaves one wreck. When its salvagers took a few tries to arrive, extra wrecks piled up on the spot and
+  stayed there, and could stop later events from laying theirs.
+- After Start over in the middle of a downed-AV event, the next one lays its wreck again.
+- The Aldecaldos name you kin, and the Raffen title is given, only for standing you have really earned, never for a
+  stance you set by hand under Cyberbane's **How gangs and corps see you**. Needs Cyberbane 2.9.6.
+- A nation only says it is keeping you at arm's length when it really is.
+
 ## 1.0.3 (4 December 2026)
 
 **Fixes**

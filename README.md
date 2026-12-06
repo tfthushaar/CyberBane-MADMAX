@@ -2,7 +2,7 @@
 
 An expansion for **Cyberbane** that takes it out of Night City and into the Badlands.
 
-**Version 1.0.3.** Works on Cyberpunk 2077 **2.5** and **2.31**. What changed in each version:
+**Version 1.0.4.** Works on Cyberpunk 2077 **2.5** and **2.31**. What changed in each version:
 [CHANGELOG.md](CHANGELOG.md).
 
 ## What is Cyberbane?
@@ -92,6 +92,7 @@ one the clans hate, the nations treat you a band colder. What you do to a corpor
   - 2.8.2: an Aldecaldo joining your crew.
   - 2.8.3: the Fire, dog-soldiers, and the person walking with you on a way out.
   - 2.9.0: the family in your crew, road warlords, the Badlands held, salvage as goods and the road's stories.
+  - 2.9.6: kinship and titles go only by the standing you earned, never by a stance you set by hand.
 - Recommended: [Mod Settings](https://www.nexusmods.com/cyberpunk2077/mods/4885) to change MADMAX's settings, and the
   [Browser Extension Framework](https://www.nexusmods.com/cyberpunk2077/mods/10038) to keep MADMAX off the Hub.
 

@@ -497,3 +497,15 @@ public func MMKeptExodus(game: GameInstance) -> CName {
   clan.NoteAsk(990001, i);
   return all[i - 1];
 }
+
+// What V earned with a faction (Cyberbane API level 7), for anything kept for good. On an older Cyberbane the standing it
+// acts on (`acting`, read by the caller) stands in.
+@if(ModuleExists("Cyberbane.Api7"))
+public func MMEarnedStanding(game: GameInstance, faction: CName, acting: Float) -> Float {
+  return CyberbaneAPI.EarnedStanding(game, faction);
+}
+
+@if(!ModuleExists("Cyberbane.Api7"))
+public func MMEarnedStanding(game: GameInstance, faction: CName, acting: Float) -> Float {
+  return acting;
+}
