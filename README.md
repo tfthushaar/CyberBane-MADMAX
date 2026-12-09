@@ -2,7 +2,7 @@
 
 An expansion for **Cyberbane** that takes it out of Night City and into the Badlands.
 
-**Version 1.0.5.** Works on Cyberpunk 2077 **2.5** and **2.31**. What changed in each version:
+**Version 1.0.5.** Works on Cyberpunk 2077 **2.51**, **2.5** and **2.31**. What changed in each version:
 [CHANGELOG.md](CHANGELOG.md).
 
 ## What is Cyberbane?
