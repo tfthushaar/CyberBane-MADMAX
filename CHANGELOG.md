@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.5 (9 December 2026)
+
+**Fixes**
+- A convoy you're waiting at is no longer let go as not met before it could set off. With Cyberbane 2.9.8 it waits at
+  its start while you're there.
+
 ## 1.0.4 (6 December 2026)
 
 **Fixes**
