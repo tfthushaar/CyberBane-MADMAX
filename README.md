@@ -1,11 +1,26 @@
-# CyberBane MADMAX - Nomad Expansion
+<div align="center">
+
+# ◢ M A D M A X ◣
+
+### The Nomad Expansion for Cyberbane: the Badlands, the Nomad Nations and the open road
+
+[![Version](https://img.shields.io/badge/version-1.0.5-FCEE09?style=for-the-badge&labelColor=0a0a0a)](CHANGELOG.md)
+[![Needs Cyberbane](https://img.shields.io/badge/needs-Cyberbane%202.7.5%2B-FF003C?style=for-the-badge&labelColor=0a0a0a)](https://github.com/tfthushaar/CyberBane)
+[![Game](https://img.shields.io/badge/game-2.51%20%7C%202.5%20%7C%202.31-00F0FF?style=for-the-badge&labelColor=0a0a0a)](#-requirements)
+[![Nexus Mods](https://img.shields.io/badge/download-Nexus%20Mods-FCEE09?style=for-the-badge&labelColor=0a0a0a)](https://www.nexusmods.com/cyberpunk2077/mods/35847)
+[![License](https://img.shields.io/badge/license-MIT-00F0FF?style=for-the-badge&labelColor=0a0a0a)](LICENSE)
+
+**Optional download beside Cyberbane · Works alone or with the Corpo Expansion · Free, forever**
+
+[What it adds](#-what-it-adds) · [Requirements](#-requirements) · [Install](#-install) · [How to play](#-how-to-play) · [Changelog](CHANGELOG.md)
+
+</div>
 
 An expansion for **Cyberbane** that takes it out of Night City and into the Badlands.
 
-**Version 1.0.5.** Works on Cyberpunk 2077 **2.51**, **2.5** and **2.31**. What changed in each version:
-[CHANGELOG.md](CHANGELOG.md).
+---
 
-## What is Cyberbane?
+## ◢ What is Cyberbane?
 
 [Cyberbane](https://www.nexusmods.com/cyberpunk2077/mods/35847) is a reputation overhaul for Cyberpunk 2077. Night City
 notices what V does and acts on it. Crowds step aside or run, districts form their own opinion of you, and gangs decide
@@ -14,9 +29,19 @@ contacts text you, and a Hub tab in the game menu shows where you stand with eve
 
 Cyberbane lives in the city. MADMAX adds the open road around it.
 
-## What MADMAX adds
+---
 
-### The Nomad Nations
+## ◢ What it adds
+
+| | |
+|:--|:--|
+| 🐍 **Four Nomad Nations keep a standing with you** | 🚚 **Convoy raids, camp raids, downed AVs, long hauls and border runs** |
+| 🤝 **The Nomad Code: keep your word and the clans remember** | 🔥 **Nomad fires, dog-soldiers and kin in your crew** |
+| ☠️ **Raffen warlords holding tolls on the road** | 📡 **The Nomad Relay on any in-game computer** |
+
+---
+
+## ◢ The Nomad Nations
 
 - **Four nations keep a standing with you:** the Snake Nation, MetaCorp, the Jodes and Thelas. They never send anybody
   after you. A nation that dislikes you stops giving you work, and one that trusts you brings you the big jobs.
@@ -25,7 +50,9 @@ Cyberbane lives in the city. MADMAX adds the open road around it.
 - **Raffen are everybody's enemy.** Every Wraith you kill raises your standing with every nation once the fight is
   over. Every Aldecaldo you kill lowers it. The family may take a blood price instead of the grudge, once a month.
 
-### Work on the road
+---
+
+## ◢ Work on the road
 
 While you are in the Badlands, the nations, the Aldecaldo Camp and the Nomad Relay text you with work, one job at a
 time. Saying yes is a promise.
@@ -41,14 +68,18 @@ time. Saying yes is a promise.
 - **Ransoms:** the raffen take somebody from a camp. Pay, or go and get them.
 - **Raffen hunts:** the Aldecaldos put a price on one of your Wraith Rivals. Only your own kill is paid.
 
-### The Nomad Code
+---
+
+## ◢ The Nomad Code
 
 - **Keep a promise** and whoever asked thinks better of you. **Try and fail** and they know you tried. **Say yes and
   never come** and every nation hears about it.
 - **The Share:** a nation that tips you off to a convoy wants a share of what it was worth. Pay it, or it counts as
   stealing from the clan.
 
-### The clans
+---
+
+## ◢ The clans
 
 - **The Fire:** on some nights a nomad fire is lit near you, marked on your map. Talk to the Aldecaldos there for news
   from the nations, pay the Share in person, or take a rider along.
@@ -58,7 +89,9 @@ time. Saying yes is a promise.
   the clan notices.
 - **Seven titles** on Cyberbane's Titles page, from Friend of the Fire to Word Kept.
 
-### The family and the long road
+---
+
+## ◢ The family and the long road
 
 - **Kin in your crew:** Aldecaldos in your crew drive the nation's own cars, run errands the clans send for your crew,
   and get a pyre at the next fire if they fall. Corporations will try to buy them away.
@@ -68,20 +101,26 @@ time. Saying yes is a promise.
 - **Convoy law:** with a truck or a caravan, the kills its people see you make count with the clan.
 - **Storms:** raiders strike closer in the dust, and a family stranded in a sandstorm may need bringing in.
 
-### The Nomad Relay
+---
+
+## ◢ The Nomad Relay
 
 With the [Browser Extension Framework](https://www.nexusmods.com/cyberpunk2077/mods/10038) installed, MADMAX keeps off
 Cyberbane's Hub and puts its pages on the Nomad Relay, a site on any in-game computer. It shows the Nations, the Road and
 the Clans, with buttons to pay the Share and the blood price. The Hub keeps one short card for the job you are on.
 Without the framework, MADMAX shows on the Hub instead.
 
-### With the Corpo Expansion
+---
+
+## ◢ With the Corpo Expansion
 
 MADMAX's sister mod covers the corporations inside the city. Neither needs the other, but together they hear each other.
 A corporation that has your file high sends heavier convoys. While you work for a corporation, or sit on the board of
 one the clans hate, the nations treat you a band colder. What you do to a corporation on the road reaches its file.
 
-## Requirements
+---
+
+## ◢ Requirements
 
 - [Cyberbane](https://www.nexusmods.com/cyberpunk2077/mods/35847) **2.7.5** or later, with everything it needs
   (RED4ext, redscript, Codeware). **Cyberbane 2.9.1** gives you everything (2.9.1 starts convoys on the road, never on
@@ -96,7 +135,9 @@ one the clans hate, the nations treat you a band colder. What you do to a corpor
 - Recommended: [Mod Settings](https://www.nexusmods.com/cyberpunk2077/mods/4885) to change MADMAX's settings, and the
   [Browser Extension Framework](https://www.nexusmods.com/cyberpunk2077/mods/10038) to keep MADMAX off the Hub.
 
-## Install
+---
+
+## ◢ Install
 
 **Vortex:** add the zip with "Install From File", enable it and Deploy.
 
@@ -106,7 +147,9 @@ one the clans hate, the nations treat you a band colder. What you do to a corpor
 To uninstall, delete `r6\scripts\CyberbaneMadmax` or disable it in Vortex. Your Cyberbane progress is not touched.
 MADMAX's own progress lives in your saves.
 
-## How to play
+---
+
+## ◢ How to play
 
 - **Go out to the Badlands.** The first offer comes after a while, as a text with answers in the thread. The time and
   the place are in the text and on your map.
@@ -119,7 +162,12 @@ MADMAX's own progress lives in your saves.
 - If Cyberbane's **Where messages go** is not set to the phone, offers still come, but with nothing to answer. The job
   goes ahead and you have promised nothing.
 
-## Settings
+---
+
+## ◢ More detail
+
+<details>
+<summary><b>Settings</b></summary>
 
 Everything is under **Mod Settings > CyberBane MADMAX**: MADMAX on or off, the texts, the nations' side of things (blood
 price, caravans, the Fire, dog-soldiers, the family in your crew, road warlords, how much the nations care) and every
@@ -127,7 +175,10 @@ kind of road work on its own. Cyberbane's
 own switches apply too: turn Cyberbane off and MADMAX stops, and switching off the Aldecaldos or the Wraiths under
 Cyberbane's **Factions** stops the work that needs them.
 
-## Compatibility
+</details>
+
+<details>
+<summary><b>Compatibility</b></summary>
 
 - **The story comes first.** Nothing is put in the world during a story mission, a scene, near an objective, in safe
   areas or while you have police stars. The story's own Aldecaldo camp and every nomad the story knows are left alone.
@@ -136,7 +187,10 @@ Cyberbane's **Factions** stops the work that needs them.
 - Everything Cyberbane works with, MADMAX works with: every person, car and crate it puts in the world comes through
   Cyberbane, under Cyberbane's limits.
 
-## Translating
+</details>
+
+<details>
+<summary><b>Translating</b></summary>
 
 Every line MADMAX shows is in `r6\scripts\CyberbaneMadmax\Localization\en-us\English.reds`. To translate it:
 
@@ -154,18 +208,26 @@ The log says whether your translation loaded ("Translation for ... loaded"), and
 load at all ("Translations can load here"). Share your translation as a mod of its own on Nexus, with MADMAX as a
 requirement. Cyberbane and the Corpo Expansion are translated the same way, each with its own file.
 
-## Reporting a bug
+</details>
+
+---
+
+## ◢ Found a bug?
 
 Open an issue on this page with your game version, your Cyberbane and MADMAX versions, your list of mods, and what you
 were doing. With Cyber Engine Tweaks installed, send `bin\x64\plugins\cyber_engine_tweaks\gamelog.log`: MADMAX's lines
 start with `[MADMAX]`.
 
-## Credits
+---
+
+## ◢ Credits
 
 Built on [Cyberbane](https://github.com/tfthushaar/CyberBane), RED4ext (WopsS), redscript (jac3km4), Codeware (psiberx),
 Mod Settings (jackhumbert) and the Browser Extension Framework (r457 and gh057).
 
-## Legal
+---
+
+## ◢ Legal
 
 Free, non-commercial fan mod, never sold or paywalled. Not affiliated with or endorsed by CD PROJEKT RED; Cyberpunk 2077
 is a trademark of CD PROJEKT S.A. The name is a nod to the Mad Max films; the mod has no connection to them or to their
