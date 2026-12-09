@@ -35,9 +35,9 @@ Cyberbane lives in the city. MADMAX adds the open road around it.
 
 | | |
 |:--|:--|
-| 🐍 **Four Nomad Nations keep a standing with you** | 🚚 **Convoy raids, camp raids, downed AVs, long hauls and border runs** |
-| 🤝 **The Nomad Code: keep your word and the clans remember** | 🔥 **Nomad fires, dog-soldiers and kin in your crew** |
-| ☠️ **Raffen warlords holding tolls on the road** | 📡 **The Nomad Relay on any in-game computer** |
+| **Four Nomad Nations keep a standing with you** | **Convoy raids, camp raids, downed AVs, long hauls and border runs** |
+| **The Nomad Code: keep your word and the clans remember** | **Nomad fires, dog-soldiers and kin in your crew** |
+| **Raffen warlords holding tolls on the road** | **The Nomad Relay on any in-game computer** |
 
 ---
 
