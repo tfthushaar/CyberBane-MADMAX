@@ -432,13 +432,12 @@ public class MMCore extends MMCoreBase {
   // Cyberbane's own Aldecaldo grudge runs as it always does. True when a price was asked.
   private func OpenBloodPrice(game: GameInstance, blood: Int32) -> Bool {
     let clan = MMClanBook.Get(game);
-    let jobs = MMJobBook.Get(game);
     let s = this.S(game);
     if !s.bloodPrice || !IsDefined(clan) || clan.BloodOpen() || !CyberbaneAPI.FactionOn(n"Aldecaldos") {
       return false;
     }
-    // A thread holds one question: never over a job the Aldecaldos are still waiting to hear back on.
-    if IsDefined(jobs) && jobs.State() == MMJobOffered() && jobs.Offerer() == MMOffererAldecaldos() {
+    // A thread holds one question: never over a ransom the camp is still waiting to hear back on.
+    if MMCampJobAsking(game) {
       return false;
     }
     MMKinQuestionGone(game);   // it takes the place of theirs, which is put again later
@@ -467,9 +466,7 @@ public class MMCore extends MMCoreBase {
   // A blood price still open when V loaded: its question went with the session, and is put again.
   private func BloodAgain(game: GameInstance) -> Void {
     let clan = MMClanBook.Get(game);
-    let jobs = MMJobBook.Get(game);
-    if this.m_bloodAsked || !IsDefined(clan) || !clan.BloodOpen() || MMStoryHolds(game)
-       || (IsDefined(jobs) && jobs.State() == MMJobOffered() && jobs.Offerer() == MMOffererAldecaldos()) {
+    if this.m_bloodAsked || !IsDefined(clan) || !clan.BloodOpen() || MMStoryHolds(game) || MMCampJobAsking(game) {
       return;
     }
     this.m_bloodAsked = true;

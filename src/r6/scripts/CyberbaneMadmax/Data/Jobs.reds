@@ -113,6 +113,13 @@ public func MMJobAsker(kind: Int32) -> CName {
   return kind == MMJobRansom() ? MMAldecaldosSender() : MMRelaySender();
 }
 
+// A job question waiting in the Aldecaldo camp's own thread (only a ransom, since Icarus asks the rest). The thread holds
+// one question, so the camp's blood price and kin offer wait for it.
+public func MMCampJobAsking(game: GameInstance) -> Bool {
+  let jobs = MMJobBook.Get(game);
+  return IsDefined(jobs) && jobs.State() == MMJobOffered() && Equals(MMJobAsker(jobs.Kind()), MMAldecaldosSender());
+}
+
 // Who Icarus says the work is for, ahead of it: "Word from the Jodes camp."
 public func MMIcarusClient(offerer: Int32) -> String {
   if offerer == MMOffererRelay() {

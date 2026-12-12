@@ -406,7 +406,8 @@ public class MMJobs extends MMJobsBase {
       ArrayPush(kinds, MMJobHunt());
       ArrayPush(kinds, MMJobHunt());
     }
-    if slot && s.ransoms && this.AldecaldosWelcome(game) && this.WraithsOn() {
+    // Never over a blood price still asked in the camp's thread: a ransom would put it out of the phone.
+    if slot && s.ransoms && this.AldecaldosWelcome(game) && this.WraithsOn() && !(IsDefined(clan) && clan.BloodOpen()) {
       ArrayPush(kinds, MMJobRansom());
       // The raffen come back sooner for somebody who pays.
       if IsDefined(clan) && clan.RansomsPaid() > 0 {
@@ -827,6 +828,7 @@ public class MMJobs extends MMJobsBase {
       if IsDefined(clan) {
         clan.NoteAsk(book.Serial(), MMConfig.RansomPrice());
       }
+      MMKinQuestionGone(game);   // it takes the place of their kin offer, which is put again later
       book.SetState(MMJobOffered());
     } else {
       if this.S(game).texts {
@@ -2254,9 +2256,8 @@ public class MMJobs extends MMJobsBase {
     if clan.KinOffered() {
       return;
     }
-    // One question to a thread: never over a job or a blood price they are waiting to hear back on.
-    let jobs = MMJobBook.Get(game);
-    if clan.BloodOpen() || (IsDefined(jobs) && jobs.State() == MMJobOffered() && jobs.Offerer() == MMOffererAldecaldos()) {
+    // One question to a thread: never over a ransom or a blood price they are waiting to hear back on.
+    if clan.BloodOpen() || MMCampJobAsking(game) {
       return;
     }
     let record = MMKinRecord(RandRange(0, 2));

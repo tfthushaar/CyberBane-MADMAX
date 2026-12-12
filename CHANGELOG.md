@@ -10,6 +10,10 @@
 - Icarus is inspired by **enome1**, one of Cyberbane's biggest supporters, whose ideas laid the foundation for the
   Nomad Expansion. Thank you.
 
+**Fixes**
+- The camp's blood price and its offer to ride with you no longer wait while Icarus asks you about one of their jobs.
+  A ransom no longer pushes an open blood price out of your phone, and an offer to ride with you comes back after it.
+
 ## 1.0.5 (9 December 2026)
 
 **Fixes**
