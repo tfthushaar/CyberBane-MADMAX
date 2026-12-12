@@ -908,14 +908,16 @@ public class MMJobs extends MMJobsBase {
     }
   }
 
-  // The offer as a question. Where the phone can't ask, the offer goes out as a plain text and the job goes ahead with
-  // no promise made, since nobody said yes.
+  // The offer as a question, from Icarus (MMJobAsker), who says first whose work it is. Where the phone can't ask, the
+  // offer goes out as a plain text and the job goes ahead with no promise made, since nobody said yes.
   private func Ask(game: GameInstance, book: ref<MMJobBook>, text: String, yes: CName, no: CName) -> Void {
     let options: array<String>;
     ArrayPush(options, MMT(yes));
     ArrayPush(options, MMT(no));
-    let sender = MMOffererSender(book.Offerer());
-    if CyberbaneAPI.AskPriced(game, sender, text, options, 0, book.Serial(), this.m_answers) {
+    let sender = MMJobAsker(book.Kind());
+    let client = Equals(sender, MMRelaySender()) ? MMIcarusClient(book.Offerer()) : "";
+    let said = StrLen(client) > 0 ? MMTf(n"CyberbaneMadmax-Icarus-Pitch", [client, text]) : text;
+    if CyberbaneAPI.AskPriced(game, sender, said, options, 0, book.Serial(), this.m_answers) {
       if Equals(sender, MMAldecaldosSender()) {
         MMKinQuestionGone(game);
       }
@@ -923,7 +925,7 @@ public class MMJobs extends MMJobsBase {
       return;
     }
     if this.S(game).texts {
-      CyberbaneAPI.SendAside(game, sender, text);
+      CyberbaneAPI.SendAside(game, sender, said);
     }
     this.Accept(game, book, false);
   }
@@ -968,7 +970,7 @@ public class MMJobs extends MMJobsBase {
       // gone, and V is told which.
       if !this.StillReachable(game, book) {
         let event = MMJobIsEvent(book.Kind());
-        CyberbaneAPI.SendAside(game, MMOffererSender(book.Offerer()),
+        CyberbaneAPI.SendAside(game, MMJobAsker(book.Kind()),
                                MMT(event ? n"CyberbaneMadmax-Job-TooLateEvent" : n"CyberbaneMadmax-Job-TooLate"));
         if event {
           book.SetState(MMJobAccepted());
@@ -1043,7 +1045,7 @@ public class MMJobs extends MMJobsBase {
     if book.State() == MMJobOffered()
        && (MMRoadNow(game) - book.OfferedAt() > MMConfig.JobAnswerWait() || !this.StillReachable(game, book)) {
       if MMJobIsEvent(kind) {
-        MMSettleAsk(game, kind == MMJobRansom() ? MMAldecaldosSender() : MMOffererSender(book.Offerer()), book.Serial());
+        MMSettleJobAsk(game, kind, book.Offerer(), book.Serial());
         book.SetState(MMJobAccepted());
         book.SetPromised(false);
       } else {
@@ -1540,7 +1542,7 @@ public class MMJobs extends MMJobsBase {
     let kind = book.Kind();
     let offerer = book.Offerer();
     if book.State() == MMJobOffered() {
-      MMSettleAsk(game, kind == MMJobRansom() ? MMAldecaldosSender() : MMOffererSender(offerer), book.Serial());
+      MMSettleJobAsk(game, kind, offerer, book.Serial());
     }
     let faction = MMOffererFaction(offerer);
     let nation = MMOffererNation(offerer);
@@ -1560,7 +1562,7 @@ public class MMJobs extends MMJobsBase {
       }
       this.KeptExtras(game, book, nation);
       if s.texts {
-        CyberbaneAPI.SendAside(game, sender, this.EndLine(kind, end));
+        CyberbaneAPI.SendAside(game, sender, this.EndLine(kind, end, offerer));
       }
       this.BakkerKept(game);
     }
@@ -1572,7 +1574,7 @@ public class MMJobs extends MMJobsBase {
         CyberbaneAPI.AdjustStanding(game, faction, MMConfig.JobFailed(), n"CyberbaneMadmax-History-JobFailed");
       }
       if s.texts {
-        CyberbaneAPI.SendAside(game, sender, this.EndLine(kind, end));
+        CyberbaneAPI.SendAside(game, sender, this.EndLine(kind, end, offerer));
       }
     }
     if end == MMEndBroken() {
@@ -1584,7 +1586,7 @@ public class MMJobs extends MMJobsBase {
       }
       this.WordReachesNations(game, nation, MMConfig.JobBrokenOthers());
       if s.texts {
-        CyberbaneAPI.SendAside(game, sender, this.EndLine(kind, end));
+        CyberbaneAPI.SendAside(game, sender, this.EndLine(kind, end, offerer));
       }
     }
     MMLog.Info(s"Job \(book.Serial()) (kind \(kind)) ended: \(end), promised \(promised).");
@@ -1676,7 +1678,13 @@ public class MMJobs extends MMJobsBase {
     }
   }
 
-  private func EndLine(kind: Int32, end: Int32) -> String {
+  // The client's own word once it is over. Work nobody put a name to is Icarus's, and he closes it himself.
+  private func EndLine(kind: Int32, end: Int32, offerer: Int32) -> String {
+    if offerer == MMOffererRelay() {
+      if end == MMEndKept() { return MMT(n"CyberbaneMadmax-Icarus-EndKept"); }
+      if end == MMEndFailed() { return MMT(n"CyberbaneMadmax-Icarus-EndFailed"); }
+      return MMT(n"CyberbaneMadmax-Icarus-EndBroken");
+    }
     if end == MMEndKept() {
       if kind == MMJobConvoy() { return MMT(n"CyberbaneMadmax-End-ConvoyKept"); }
       if kind == MMJobCamp() { return MMT(n"CyberbaneMadmax-End-CampKept"); }

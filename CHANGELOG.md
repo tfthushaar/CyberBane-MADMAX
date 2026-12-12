@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.6 (12 December 2026)
+
+**New**
+- **Icarus, the road's fixer.** A wanderer nobody has met now brings you the road's work. Every job comes through him,
+  with a word on whose it is, and you answer him. The people it's for still thank you, pay you and hold you to your
+  word themselves. Work with nobody's name on it is his own. He takes over the Nomad Relay's texts, so they start in a
+  thread of his. A ransom is still the camp's own plea.
+- Icarus is inspired by **enome1**, one of Cyberbane's biggest supporters, whose ideas laid the foundation for the
+  Nomad Expansion. Thank you.
+
 ## 1.0.5 (9 December 2026)
 
 **Fixes**

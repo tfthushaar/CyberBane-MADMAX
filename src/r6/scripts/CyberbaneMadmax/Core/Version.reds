@@ -1,7 +1,7 @@
 module CyberbaneMadmax
 
 // Stamped by tools/build.ps1.
-public func MMVersion() -> String = "1.0.5"
+public func MMVersion() -> String = "1.0.6"
 
 // The newest Cyberbane API level MADMAX uses. On an older one the parts that need it stay off: the road's work needs
 // level 2; the titles, the cold shoulder, kinship and signals level 3 or 4; the Fire, dog-soldiers and the person on

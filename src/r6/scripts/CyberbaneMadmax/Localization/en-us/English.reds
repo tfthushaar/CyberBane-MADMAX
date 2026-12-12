@@ -47,7 +47,8 @@ public class MMLocalizationEnUs extends ModLocalizationPackage {
     this.Text("CyberbaneMadmax-Nation-MetaCorp", "MetaCorp");
     this.Text("CyberbaneMadmax-Nation-Jodes", "Jodes");
     this.Text("CyberbaneMadmax-Nation-Thelas", "Thelas");
-    this.Text("CyberbaneMadmax-Sender-Relay", "Nomad Relay");
+    // Icarus, the road's fixer: nobody has met him, and he works the Nomad Relay. Inspired by enome1.
+    this.Text("CyberbaneMadmax-Sender-Relay", "Icarus");
     this.Text("CyberbaneMadmax-Sender-Aldecaldos", "Aldecaldo Camp");
     this.Text("CyberbaneMadmax-Sender-Bakker", "Bakker cousin");
     this.Text("CyberbaneMadmax-Faction-NounNation", "nation");
@@ -67,7 +68,7 @@ public class MMLocalizationEnUs extends ModLocalizationPackage {
     this.Text("CyberbaneMadmax-Band-Trusted", "Trusted");
     this.Text("CyberbaneMadmax-Band-Family", "Family");
     this.Text("CyberbaneMadmax-Band-ShutOutMeans", "no work, and nobody of theirs will talk to you");
-    this.Text("CyberbaneMadmax-Band-StrangerMeans", "small jobs, and only through the Nomad Relay");
+    this.Text("CyberbaneMadmax-Band-StrangerMeans", "small jobs, and only through Icarus");
     this.Text("CyberbaneMadmax-Band-KnownMeans", "their own people text you with work");
     this.Text("CyberbaneMadmax-Band-TrustedMeans", "the big jobs");
     this.Text("CyberbaneMadmax-Band-FamilyMeans", "you're one of theirs now");
@@ -135,7 +136,7 @@ public class MMLocalizationEnUs extends ModLocalizationPackage {
     // {0} the blood price in eddies
     this.Text("CyberbaneMadmax-Blood-Short", "You're short. The price is {0}.");
     this.Text("CyberbaneMadmax-Site-Name", "Nomad Relay");
-    this.Text("CyberbaneMadmax-Site-Tagline", "Word from the road, for those who know where to look.");
+    this.Text("CyberbaneMadmax-Site-Tagline", "Word from the road, for those who know where to look. Icarus keeps it. Nobody keeps Icarus.");
     this.Text("CyberbaneMadmax-Site-NavNations", "THE NATIONS");
     this.Text("CyberbaneMadmax-Site-NavRoad", "THE ROAD");
     this.Text("CyberbaneMadmax-Site-NavClans", "THE CLANS");
@@ -178,10 +179,10 @@ public class MMLocalizationEnUs extends ModLocalizationPackage {
   }
 
   private func DefineWord() -> Void {
-    this.Text("CyberbaneMadmax-Word-NomadHome", "Heard a nomad's back on the roads. The Nations heard it too.");
-    this.Text("CyberbaneMadmax-Word-Raffen0", "Word round the fires: somebody's been putting Wraiths in the dirt. The clans like the sound of it.");
-    this.Text("CyberbaneMadmax-Word-Raffen1", "Raffen down, out on the roads. The Nations are asking who did it. I told them.");
-    this.Text("CyberbaneMadmax-Word-Raffen2", "Fewer Wraiths on the road tonight. Every clan out there's drinking to whoever did that.");
+    this.Text("CyberbaneMadmax-Word-NomadHome", "Heard a nomad's back on the roads. I hear most things. The Nations heard this one too.");
+    this.Text("CyberbaneMadmax-Word-Raffen0", "Word round the fires: somebody's been putting Wraiths in the dirt. The clans like the sound of it. So do I.");
+    this.Text("CyberbaneMadmax-Word-Raffen1", "Raffen down, out on the roads. The Nations asked me who did it. I told them. Don't ask how I knew.");
+    this.Text("CyberbaneMadmax-Word-Raffen2", "Fewer Wraiths on the road tonight. Every clan out there's drinking to whoever did that. I raised one too, somewhere you'll never find.");
     this.Text("CyberbaneMadmax-Word-Blood0", "You put nomads in the ground. Every nation hears about that.");
     this.Text("CyberbaneMadmax-Word-Blood1", "That was family you killed. Not ours, but family. We remember.");
   }
@@ -222,19 +223,26 @@ public class MMLocalizationEnUs extends ModLocalizationPackage {
     this.Text("CyberbaneMadmax-Event-Camp", "Wraiths raiding an Aldecaldo camp");
     this.Text("CyberbaneMadmax-Event-Star", "Downed AV, raffen at it");
     this.Text("CyberbaneMadmax-Event-Ransom", "Raffen hold-out");
+    // The offers below come from Icarus, the road's fixer: a wanderer nobody has met, who carries other people's work and
+    // never says where he is. Few words, the road in all of them.
+    // Ahead of every offer: {0} who it is for (Icarus-From or Icarus-FromNobody), {1} the offer.
+    this.Text("CyberbaneMadmax-Icarus-Pitch", "{0} {1}");
+    // {0} a contact's name, such as "Jodes camp"
+    this.Text("CyberbaneMadmax-Icarus-From", "Word from the {0}.");
+    this.Text("CyberbaneMadmax-Icarus-FromNobody", "No name on this one. Not even mine.");
     // {0} corporation, {1} where it sets off, {2} the time, {3} where it is going
-    this.Text("CyberbaneMadmax-Offer-Convoy", "{0} freight sets off from {1} at {2}, heading for {3}. Be at {1} when it rolls and stop it before it gets anywhere. We'll take our share of what's inside.");
+    this.Text("CyberbaneMadmax-Offer-Convoy", "{0} freight leaves {1} at {2}, bound for {3}. It never gets there if you're waiting at {1} when it rolls. What's inside belongs to whoever stops it, less a share for whoever whispered. Don't ask me how I know the route.");
     // {0} where the truck sets off, {1} the time, {2} where it is going
-    this.Text("CyberbaneMadmax-Offer-Haul", "Our truck leaves {0} at {1} for {2}. Raffen country the whole way. Meet it at {0} and ride with it. We pay when it gets there.");
+    this.Text("CyberbaneMadmax-Offer-Haul", "Their truck leaves {0} at {1} for {2}, raffen country the whole way. Meet it at {0} and ride with it. They pay when it gets there. I'd ride it myself, but I'm already somewhere else.");
     // {0} where the truck sets off, {1} the time, {2} where it is going
-    this.Text("CyberbaneMadmax-Offer-Storm", "Sandstorm's on us and a truck still has to move. It leaves {0} at {1} for {2}. Nobody can see past their hood out there, and the Wraiths know the ground. Ride with it.");
+    this.Text("CyberbaneMadmax-Offer-Storm", "The storm's on them and a truck still has to move. It leaves {0} at {1} for {2}. Nobody sees past their hood out there, and the Wraiths know the ground by feel. Ride with it. Storms forget. The road doesn't.");
     // {0} the camp's place, {1} the time
-    this.Text("CyberbaneMadmax-Offer-Camp", "Wraiths are coming for our fire near {0}. We think around {1}. There are kids here. If you're coming, come.");
+    this.Text("CyberbaneMadmax-Offer-Camp", "Wraiths are circling a fire near {0}. Around {1}, I'd say. I know that engine note. There are kids at that fire. If you're going, go.");
     // {0} corporation, {1} the place, {2} the time
-    this.Text("CyberbaneMadmax-Offer-Star", "A {0} AV came down hard near {1}. Black box is still pinging. Raffen will be picking at it by {2}, and a recovery team won't be far behind. Get to it first.");
+    this.Text("CyberbaneMadmax-Offer-Star", "Something fell out of the sky near {1}. A {0} AV, its black box still crying for its owners. Raffen will be picking at it by {2}, and a recovery team won't be far behind. Get there first. I'll know if you did.");
     // {0} the Rival's name, {1} why they were cast out
-    this.Text("CyberbaneMadmax-Offer-Hunt", "{0}. Cast out for {1}. Raffen now, and still breathing. The clan wants them gone, and pays for it.");
-    this.Text("CyberbaneMadmax-Offer-Claim", "That wreck's worth something to us. Hold it till our truck gets there, an hour maybe. The raffen will smell it.");
+    this.Text("CyberbaneMadmax-Offer-Hunt", "{0}. Cast out for {1}. Raffen now, and still breathing. The clan wants the name finished, and pays for it. I only carry the message.");
+    this.Text("CyberbaneMadmax-Offer-Claim", "That wreck you stopped is worth something to them. Hold it until their truck comes, an hour, maybe less. Raffen can smell scrap from miles off.");
     // {0} where they are held, {1} eddies, {2} the time
     this.Text("CyberbaneMadmax-Offer-Ransom", "Raffen took one of ours from the fire. They want {1} for them: answer here. Or go and get them: they're holding them near {0}, from about {2}.");
     // {0} the nation that made the offer
@@ -244,8 +252,8 @@ public class MMLocalizationEnUs extends ModLocalizationPackage {
     this.Text("CyberbaneMadmax-Answer-Ride", "I'll ride with it.");
     this.Text("CyberbaneMadmax-Answer-Coming", "On my way.");
     this.Text("CyberbaneMadmax-Answer-Cant", "Can't make it.");
-    this.Text("CyberbaneMadmax-Job-TooLate", "Too late, it's already rolling. Answer sooner next time.");
-    this.Text("CyberbaneMadmax-Job-TooLateEvent", "Too late to count on you. We go without you. Come if you can.");
+    this.Text("CyberbaneMadmax-Job-TooLate", "Too late. It's already rolling. The road doesn't wait, and neither do I.");
+    this.Text("CyberbaneMadmax-Job-TooLateEvent", "Too late to count on you. They're going without you. Go anyway, if you can.");
     this.Text("CyberbaneMadmax-Answer-Hunt", "I'll find them.");
     this.Text("CyberbaneMadmax-Answer-NotMine", "Not my fight.");
     this.Text("CyberbaneMadmax-Answer-Hold", "I'll hold it.");
@@ -270,6 +278,10 @@ public class MMLocalizationEnUs extends ModLocalizationPackage {
     this.Text("CyberbaneMadmax-End-Failed", "Didn't go our way. You tried, and we saw it.");
     this.Text("CyberbaneMadmax-End-CampFailed", "You came. Not everybody would have. We'll bury ours.");
     this.Text("CyberbaneMadmax-End-Broken", "You said yes and never came. Every nation will hear about it.");
+    // Icarus closing work nobody put a name to.
+    this.Text("CyberbaneMadmax-Icarus-EndKept", "Clean. The containers are yours. I was never there, and neither were you.");
+    this.Text("CyberbaneMadmax-Icarus-EndFailed", "It went the other way. It does, out here. I'll find you again when the wind turns.");
+    this.Text("CyberbaneMadmax-Icarus-EndBroken", "You gave your word and never came. Words travel this road faster than trucks. Everyone heard.");
     this.Text("CyberbaneMadmax-End-CampBroken", "You said you'd come. We waited. Don't come round the fire for a while.");
     // {0} the Rival's name
     this.Text("CyberbaneMadmax-Hunt-NotYou", "{0} is dead. Not by your hand. The job's done; the pay goes to whoever did it.");
@@ -292,19 +304,19 @@ public class MMLocalizationEnUs extends ModLocalizationPackage {
     this.Text("CyberbaneMadmax-Share-Thanks", "Paid in full. Thank you.");
     this.Text("CyberbaneMadmax-Share-Unpaid", "Three days and no share. We count that as stealing from the clan.");
     // {0} eddies
-    this.Text("CyberbaneMadmax-Share-Short", "You owe the Nations {0} and you haven't got it. Come back when you do.");
+    this.Text("CyberbaneMadmax-Share-Short", "You owe the Nations {0} and you haven't got it. I can't carry what you don't have. Come back when you do.");
     this.Text("CyberbaneMadmax-Job-Fields", "Biotechnica field crew");
     this.Text("CyberbaneMadmax-Job-Border", "Border run");
     this.Text("CyberbaneMadmax-Job-Exodus", "Way out");
     this.Text("CyberbaneMadmax-Event-Fields", "Biotechnica field crew");
     // {0} where the truck leaves from, {1} a time of day, {2} the place by the border crossing
-    this.Text("CyberbaneMadmax-Offer-Border", "We have a truck for the SoCal crossing. It leaves {0} at {1} and runs to {2}. The guards at the line are paid. Militech's company cars on the last stretch are not. Ride with it and get it over.");
+    this.Text("CyberbaneMadmax-Offer-Border", "A truck runs for the SoCal crossing. It leaves {0} at {1} and makes for {2}. The guards at the line are paid. Militech's company cars on the last stretch are not. Ride with it and get it over. I've crossed that line more often than anyone's crossed me.");
     // {0} where the truck leaves from, {1} a time of day, {2} where it is going
-    this.Text("CyberbaneMadmax-Offer-Exodus", "A family needs out of the city before Militech finds them. Our truck leaves {0} at {1} for a camp past {2}. Meet them at the truck and see them through.");
+    this.Text("CyberbaneMadmax-Offer-Exodus", "A family needs out of the city before Militech finds them. Ask me how I know them and I won't answer. The truck leaves {0} at {1} for a camp past {2}. Meet them at the truck and see them through.");
     // {0} a corporation's name, {1} where the truck leaves from, {2} a time of day, {3} where it is going
-    this.Text("CyberbaneMadmax-Offer-ExodusCorpo", "Somebody who crossed {0} needs out of the city, and {0} wants them back. Our truck leaves {1} at {2} for a camp past {3}. Meet them at the truck and see them through.");
+    this.Text("CyberbaneMadmax-Offer-ExodusCorpo", "Somebody who crossed {0} needs out of the city, and {0} wants them back. The truck leaves {1} at {2} for a camp past {3}. Meet them at the truck and see them through. People who run need somebody who doesn't.");
     // {0} a place name, {1} a time of day
-    this.Text("CyberbaneMadmax-Offer-Fields", "Biotechnica has a field crew working the flats near {0}, with hired guns standing over them. They start around {1}. That used to be clan land. Break them up.");
+    this.Text("CyberbaneMadmax-Offer-Fields", "Biotechnica has a field crew working the flats near {0}, hired guns standing over them. They start around {1}. That was clan land before it was anybody's. Break them up.");
     this.Text("CyberbaneMadmax-End-BorderKept", "Truck's over the line. The Jodes will remember who rode with it. Here's your pay.");
     this.Text("CyberbaneMadmax-End-ExodusKept", "They're with us now, far enough out that nobody's coming for them. Here's your pay.");
     this.Text("CyberbaneMadmax-End-FieldsKept", "The field crew's gone. Whatever they left behind is yours.");
@@ -348,7 +360,7 @@ public class MMLocalizationEnUs extends ModLocalizationPackage {
     this.Text("CyberbaneMadmax-PinWhy-Stranded", "Their car died in the storm. Reach them and keep them with you until it blows over.");
     this.Text("CyberbaneMadmax-Job-Stranded", "Stranded family");
     // {0} a place name
-    this.Text("CyberbaneMadmax-Offer-Stranded", "A family's car died in the storm near {0}. They won't last out there on their own. Get to them and keep them with you until it blows over.");
+    this.Text("CyberbaneMadmax-Offer-Stranded", "A family's car died in the storm near {0}. They won't last out there on their own. Get to them and keep them with you until it blows over. I'd go, but storms and I have an understanding: I stay out of them.");
     this.Text("CyberbaneMadmax-End-StrandedKept", "They're in out of the dust. The family remembers who came for them. Here's something for your trouble.");
     this.Text("CyberbaneMadmax-History-ConvoyLaw", "The convoy's people saw you put the raiders down.");
     this.Text("CyberbaneMadmax-Fire-AskNews", "What's the word from the nations?");
@@ -421,7 +433,7 @@ public class MMLocalizationEnUs extends ModLocalizationPackage {
     this.Text("CyberbaneMadmax-Settings-Enabled", "MADMAX on");
     this.Text("CyberbaneMadmax-Settings-Enabled-Desc", "The nomad expansion for Cyberbane. Needs Cyberbane 2.7.4 or later; without it, MADMAX does nothing. Cyberbane's own switches still apply: turn Cyberbane off and MADMAX stops too.");
     this.Text("CyberbaneMadmax-Settings-Texts", "Texts from the road");
-    this.Text("CyberbaneMadmax-Settings-Texts-Desc", "The Nations, the Aldecaldo Camp and the Nomad Relay text you when something happens out in the Badlands. Off, nothing changes except the texts. Cyberbane's Where messages go and How much you hear apply as well.");
+    this.Text("CyberbaneMadmax-Settings-Texts-Desc", "The Nations, the Aldecaldo Camp and Icarus, the road's fixer, text you when something happens out in the Badlands. Off, nothing changes except the texts. Cyberbane's Where messages go and How much you hear apply as well.");
     this.Text("CyberbaneMadmax-Settings-Nations", "The Nations notice you");
     this.Text("CyberbaneMadmax-Settings-Nations-Desc", "The Snake Nation, MetaCorp, the Jodes and Thelas keep a standing with you, shown on Cyberbane's Gangs page. They never send anybody after you: a nation that dislikes you stops giving you work. Off, their standing stays where it is.");
     this.Text("CyberbaneMadmax-Settings-RaffenWord", "Raffen are everybody's enemy");
@@ -435,7 +447,7 @@ public class MMLocalizationEnUs extends ModLocalizationPackage {
     this.Text("CyberbaneMadmax-Settings-NationScale", "How much the Nations care");
     this.Text("CyberbaneMadmax-Settings-NationScale-Desc", "Multiplies how far your standing with the Nations moves for the raffen you kill and the nomads you hurt.");
     this.Text("CyberbaneMadmax-Settings-Jobs", "Work on the road");
-    this.Text("CyberbaneMadmax-Settings-Jobs-Desc", "While you are out in the Badlands, the Nations, the Aldecaldo Camp and the Nomad Relay text you with work, one job at a time. Saying yes is a promise: keep it and they think better of you, break it and every nation hears. Needs Cyberbane 2.7.5 or later.");
+    this.Text("CyberbaneMadmax-Settings-Jobs-Desc", "While you are out in the Badlands, Icarus, a wandering fixer nobody has met, brings you work from the Nations and the Aldecaldo Camp, one job at a time. Saying yes is a promise: keep it and they think better of you, break it and every nation hears. Needs Cyberbane 2.7.5 or later.");
     this.Text("CyberbaneMadmax-Settings-JobOften", "How often work comes");
     this.Text("CyberbaneMadmax-Settings-JobOften-Desc", "Higher, and the next job comes sooner after the last one ends.");
     this.Text("CyberbaneMadmax-Settings-JobConvoys", "Convoy raids");

@@ -4,7 +4,7 @@
 
 ### The Nomad Expansion for Cyberbane: the Badlands, the Nomad Nations and the open road
 
-[![Version](https://img.shields.io/badge/version-1.0.5-FCEE09?style=for-the-badge&labelColor=0a0a0a)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.0.6-FCEE09?style=for-the-badge&labelColor=0a0a0a)](CHANGELOG.md)
 [![Needs Cyberbane](https://img.shields.io/badge/needs-Cyberbane%202.7.5%2B-FF003C?style=for-the-badge&labelColor=0a0a0a)](https://github.com/tfthushaar/CyberBane)
 [![Game](https://img.shields.io/badge/game-2.51%20%7C%202.5%20%7C%202.31-00F0FF?style=for-the-badge&labelColor=0a0a0a)](#-requirements)
 [![Nexus Mods](https://img.shields.io/badge/download-Nexus%20Mods-FCEE09?style=for-the-badge&labelColor=0a0a0a)](https://www.nexusmods.com/cyberpunk2077/mods/35847)
@@ -37,7 +37,7 @@ Cyberbane lives in the city. MADMAX adds the open road around it.
 |:--|:--|
 | **Four Nomad Nations keep a standing with you** | **Convoy raids, camp raids, downed AVs, long hauls and border runs** |
 | **The Nomad Code: keep your word and the clans remember** | **Nomad fires, dog-soldiers and kin in your crew** |
-| **Raffen warlords holding tolls on the road** | **The Nomad Relay on any in-game computer** |
+| **Raffen warlords holding tolls on the road** | **Icarus, the road's fixer, and the Nomad Relay on any in-game computer** |
 
 ---
 
@@ -54,8 +54,10 @@ Cyberbane lives in the city. MADMAX adds the open road around it.
 
 ## ◢ Work on the road
 
-While you are in the Badlands, the nations, the Aldecaldo Camp and the Nomad Relay text you with work, one job at a
-time. Saying yes is a promise.
+While you are in the Badlands, **Icarus** brings you work, one job at a time. Nobody has met him and he never says
+where he is. He carries the nations' work and the Aldecaldo Camp's to you, says whose it is, and asks if you're in. The
+people it's for thank you, pay you and hold you to your word themselves. Work with nobody's name on it is his own.
+Saying yes is a promise.
 
 - **Convoy raids:** stop Biotechnica, Militech, Arasaka and Kang Tao freight, and its cargo is yours. Sometimes a nation
   then asks you to hold the wreck until its truck comes.
@@ -221,6 +223,9 @@ start with `[MADMAX]`.
 ---
 
 ## ◢ Credits
+
+Icarus, the road's fixer, is inspired by **enome1**, one of Cyberbane's biggest supporters, whose ideas laid the
+foundation for the Nomad Expansion.
 
 Built on [Cyberbane](https://github.com/tfthushaar/CyberBane), RED4ext (WopsS), redscript (jac3km4), Codeware (psiberx),
 Mod Settings (jackhumbert) and the Browser Extension Framework (r457 and gh057).

@@ -67,6 +67,18 @@ public func MMSettleAsk(game: GameInstance, sender: CName, token: Int32) -> Void
   }
 }
 
+// A job's question taken back: from whoever asks about jobs (MMJobAsker), and from the client's own thread, where a
+// game saved before Icarus carried the work (1.0.5 and older) still has it open.
+@if(ModuleExists("Cyberbane.Api"))
+public func MMSettleJobAsk(game: GameInstance, kind: Int32, offerer: Int32, token: Int32) -> Void {
+  let asker = MMJobAsker(kind);
+  MMSettleAsk(game, asker, token);
+  let before = kind == MMJobRansom() ? MMAldecaldosSender() : MMOffererSender(offerer);
+  if NotEquals(before, asker) {
+    MMSettleAsk(game, before, token);
+  }
+}
+
 // Cyberbane took the price of an answer for something already settled (paid another way, lapsed, or over): it goes
 // back to V, with a word in the same thread.
 @if(ModuleExists("Cyberbane.Api"))

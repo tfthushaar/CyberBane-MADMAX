@@ -106,6 +106,23 @@ public func MMOffererSender(offerer: Int32) -> CName {
   return nation >= 0 ? MMNationSender(nation) : MMRelaySender();
 }
 
+// Who asks V about a job, and hears V's answer: Icarus, the road's fixer (the Nomad Relay's contact), carries every
+// nation's work and the camp's to V; the people it is for speak for themselves once it is over. A ransom is the camp's
+// own plea, with its price, and stays theirs.
+public func MMJobAsker(kind: Int32) -> CName {
+  return kind == MMJobRansom() ? MMAldecaldosSender() : MMRelaySender();
+}
+
+// Who Icarus says the work is for, ahead of it: "Word from the Jodes camp."
+public func MMIcarusClient(offerer: Int32) -> String {
+  if offerer == MMOffererRelay() {
+    return MMT(n"CyberbaneMadmax-Icarus-FromNobody");
+  }
+  let nation = MMOffererNation(offerer);
+  let key = offerer == MMOffererAldecaldos() ? n"CyberbaneMadmax-Sender-Aldecaldos" : (nation >= 0 ? MMNationSenderKey(nation) : n"");
+  return IsNameValid(key) ? MMTf(n"CyberbaneMadmax-Icarus-From", [MMT(key)]) : "";
+}
+
 public func MMOffererNameKey(offerer: Int32) -> CName {
   if offerer == MMOffererAldecaldos() {
     return n"CyberbaneMadmax-Sender-Aldecaldos";
