@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.7 (15 December 2026)
+
+**Fixes**
+- Loading a save or quitting to the menu while a caravan, an ambush, a campfire or an escort was out no longer tries
+  to remove them as the game unloads the world, a possible crash.
+
 ## 1.0.6 (12 December 2026)
 
 **New**

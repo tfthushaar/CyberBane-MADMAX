@@ -179,10 +179,10 @@ public class MMJobs extends MMJobsBase {
     MMLog.Info("The road's work is on.");
   }
 
+  // The session is ending (the system's detach, on a load or a quit to the menu): only forget. Nothing is taken out of
+  // the world or ordered anywhere while the game tears it down, as Cyberbane's own detach does; what was out was never
+  // saved, and Cyberbane clears its people at the next session's start.
   public func Stop(game: GameInstance) -> Void {
-    this.ReleaseWorld(game);
-    this.m_caravans.Release(game);
-    this.m_fire.Stop(game);
     this.m_family.Stop(game);
     CyberbaneAPI.UnregisterListener(game, this.m_listener);
   }
