@@ -40,7 +40,16 @@ public abstract class MMLog {
 // A line the player reads, by its key. The game's own lookup, so Cyberbane's Hub and phone read MADMAX's keys too.
 public func MMT(key: CName) -> String {
   let s = GetLocalizedTextByKey(key);
-  return StrLen(s) > 0 ? s : NameToString(key);
+  if StrLen(s) > 0 {
+    return s;
+  }
+  if MMTextsDown() {
+    let own = MMOwnText(key);
+    if StrLen(own) > 0 {
+      return own;
+    }
+  }
+  return NameToString(key);
 }
 
 public func MMTf(key: CName, slots: array<String>) -> String {
@@ -121,6 +130,10 @@ public class MMFamilyBase extends IScriptable {
 // Lives as long as the game does, across loads: what has to be handed to Cyberbane once a launch.
 public class MMLaunch extends ScriptableService {
   public let titlesGiven: Bool;
+  // Whether the game hands MADMAX its texts (MMTextsDown): 0 not known yet, 1 it does, 2 it does not. The English
+  // package, built when first needed (MMOwnText).
+  public let locState: Int32;
+  public let englishPack: ref<IScriptable>;
 
   public static func Get() -> ref<MMLaunch> {
     let c = GameInstance.GetScriptableServiceContainer();

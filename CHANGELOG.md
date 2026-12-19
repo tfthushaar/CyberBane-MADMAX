@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.0.8 (19 December 2026)
+
+**New**
+- **Titles that do something.** All seven of the road's titles now have their own effect while you wear them, shown on the
+  Titles page. Kin of the Aldecaldos, for one: the family speaks for you, so each kill costs you less standing with that
+  gang, and every job pays you a little more.
+
+**Fixes**
+- On setups where mod texts don't load, texts and the Hub now show real words instead of codes. The Mod Settings page itself
+  can still show codes there (like CyberbaneMadmax-Settings-Enabled): that needs Codeware working.
+
+**Translators:** `translate.py` now makes a file ready to translate, brings an old translation up to date and lists mistakes;
+see "Translating" in the README. New lines: `CyberbaneMadmax-Title-Kin-Effect`, `RaffenBane-Effect`, `ConvoyBreaker-Effect`,
+`StarCatcher-Effect`, `Fire-Effect`, `WordKept-Effect` and `Raffen-Effect`. `CyberbaneMadmax-Probe` stays as it is.
+
 ## 1.0.7 (15 December 2026)
 
 **Fixes**

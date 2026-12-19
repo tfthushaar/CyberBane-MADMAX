@@ -19,7 +19,8 @@
 #>
 param(
   [Parameter(Mandatory = $true)] [string]$GameDir,
-  [string]$CyberbaneDir = (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'CyberBane'),
+  # Beside this repo when not given. Set below: Windows PowerShell has no $PSScriptRoot yet here under -File.
+  [string]$CyberbaneDir = '',
   [string]$Scc = '',
   [string]$Cache = '',
   [string]$CodewareScripts = '',
@@ -32,6 +33,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
+if (-not $CyberbaneDir) { $CyberbaneDir = Join-Path (Split-Path -Parent $root) 'CyberBane' }
 $mm = Join-Path $root 'src/r6/scripts/CyberbaneMadmax'
 $cb = Join-Path $CyberbaneDir 'src/r6/scripts/Cyberbane'
 # Cyberbane as released at that commit, from its repo, in place of the working tree.

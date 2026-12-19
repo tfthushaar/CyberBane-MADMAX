@@ -4,7 +4,7 @@
 
 ### The Nomad Expansion for Cyberbane: the Badlands, the Nomad Nations and the open road
 
-[![Version](https://img.shields.io/badge/version-1.0.6-FCEE09?style=for-the-badge&labelColor=0a0a0a)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.0.8-FCEE09?style=for-the-badge&labelColor=0a0a0a)](CHANGELOG.md)
 [![Needs Cyberbane](https://img.shields.io/badge/needs-Cyberbane%202.7.5%2B-FF003C?style=for-the-badge&labelColor=0a0a0a)](https://github.com/tfthushaar/CyberBane)
 [![Game](https://img.shields.io/badge/game-2.51%20%7C%202.5%20%7C%202.31-00F0FF?style=for-the-badge&labelColor=0a0a0a)](#-requirements)
 [![Nexus Mods](https://img.shields.io/badge/download-Nexus%20Mods-FCEE09?style=for-the-badge&labelColor=0a0a0a)](https://www.nexusmods.com/cyberpunk2077/mods/35847)
@@ -89,7 +89,8 @@ Saying yes is a promise.
 - **Kin of the Aldecaldos:** at Family with the Aldecaldos they name you kin, and one of them can join your crew.
 - **Caravans:** Aldecaldo caravans drive between camps near you. Ride along or see off the raffen who jump them, and
   the clan notices.
-- **Seven titles** on Cyberbane's Titles page, from Friend of the Fire to Word Kept.
+- **Seven titles** on Cyberbane's Titles page, from Friend of the Fire to Word Kept, each with its own effect while you wear
+  it.
 
 ---
 
@@ -194,21 +195,32 @@ Cyberbane's **Factions** stops the work that needs them.
 <details>
 <summary><b>Translating</b></summary>
 
-Every line MADMAX shows is in `r6\scripts\CyberbaneMadmax\Localization\en-us\English.reds`. To translate it:
+Every line MADMAX shows is in one file, `r6\scripts\CyberbaneMadmax\Localization\en-us\English.reds`, and a translation is a download of its own, so updating
+MADMAX never touches it.
 
-1. Copy that file into a folder of your own beside MADMAX's, for example `r6\scripts\CyberbaneMadmax_de\German.reds`,
-   so updating MADMAX never overwrites your work.
-2. In your copy, rename `MMLocalizationEnUs` to `CyberbaneMadmaxText_` and your game language with its dash as an
-   underscore: `CyberbaneMadmaxText_de_de`, `CyberbaneMadmaxText_fr_fr`, `CyberbaneMadmaxText_pt_br` and so on. Change the
-   `module` line to one of your own.
-3. Translate the second text in each line and leave the first, the key, as it is. `{0}` and `{1}` are filled in by the
-   game and can go wherever your language needs them; the note above a line says what fills them.
+**The easy way.** It needs [Python](https://www.python.org/downloads/) 3.8 or newer and nothing else. Download
+[`translate.py`](https://github.com/tfthushaar/CyberBane-MADMAX/blob/main/tools/translate.py) into the game folder (the one with `bin` and `r6`), open a
+terminal there, and run:
 
-The top of the file explains the rest. Lines you have not translated yet show in English. After an update,
-`python tools/check_loc.py --changed-since <your version's tag or commit>` lists the lines that were added or changed.
-The log says whether your translation loaded ("Translation for ... loaded"), and once a launch whether translations can
-load at all ("Translations can load here"). Share your translation as a mod of its own on Nexus, with MADMAX as a
-requirement. Cyberbane and the Corpo Expansion are translated the same way, each with its own file.
+| Command | What it does |
+|---|---|
+| `python translate.py new de-de madmax` | Makes `CyberbaneMadmax_de_de\German.reds`, ready to translate: every line in English, the class and module already named for your language, and the English kept at the end of each line. |
+| `python translate.py check CyberbaneMadmax_de_de\German.reds` | Lists what the game would show wrong (a `{0}` slot lost, a talk tag dropped, a misspelt key) and how much is left. |
+| `python translate.py update CyberbaneMadmax_de_de\German.reds` | After MADMAX updates: keeps everything you translated, adds the new lines marked `// NEW`, marks lines whose English changed `// CHANGED`, and sets aside lines MADMAX dropped. Your old file is kept as `.bak`. |
+
+Translate the second text in each line and leave the first, the key, as it is. `{0}` and `{1}` are filled in by the
+game: put them wherever your language needs them. Copy your folder into `r6\scripts`, set the game's text language to
+yours, and play. Cyberbane and the Corpo Expansion are translated the same way, each with its own file.
+
+**In the game, no Python needed:** when your translation loads, the log (CET's `gamelog.log`) says how many lines it
+covers, the first lines still in English, keys MADMAX does not have, and lines whose slots differ from the English.
+Once a launch it also says whether translations can load at all ("Translations can load here").
+
+**By hand:** copy `English.reds` into a folder of your own, rename `MMLocalizationEnUs` to `CyberbaneMadmaxText_de_de` (your language with its
+dash as an underscore), change the `module` line to one of your own, and translate. The top of the file explains the
+rest.
+
+Share your translation as a mod of its own on Nexus, with MADMAX as a requirement.
 
 </details>
 

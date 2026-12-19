@@ -7,6 +7,12 @@ import Codeware.Localization.*
 // Every line MADMAX shows the player is in this one file: one class, one method per part of the mod. The code asks for a
 // line by its key (MMT and MMTf, in Core/Base.reds). Log lines are not here: they are for bug reports.
 //
+// The easy way: tools/translate.py (github.com/tfthushaar/CyberBane-MADMAX), run from the game folder with Python 3.8+.
+//   python translate.py new de-de madmax     makes your file, every line ready to translate, steps 1 to 3 below done
+//   python translate.py check <your file>   lists what the game would show wrong
+//   python translate.py update <your file>  after an update: keeps your work, marks the new and changed lines
+// When your translation loads, the game's log says how much of it is translated and what is still in English.
+//
 // To translate MADMAX:
 //   1. Copy this file into a folder of your own beside MADMAX's, for example r6/scripts/CyberbaneMadmax_de/German.reds.
 //      Your own folder, so updating MADMAX never overwrites your work.
@@ -30,6 +36,9 @@ import Codeware.Localization.*
 
 public class MMLocalizationEnUs extends ModLocalizationPackage {
   protected func DefineTexts() -> Void {
+    // Keep this line in every language, translated or not: MADMAX asks the game for it to learn whether mod texts load
+    // on this setup at all.
+    this.Text("CyberbaneMadmax-Probe", "ok");
     this.DefineNations();
     this.DefineHub();
     this.DefineWord();
@@ -337,18 +346,25 @@ public class MMLocalizationEnUs extends ModLocalizationPackage {
     this.Text("CyberbaneMadmax-Kin-NameE", "June");
     this.Text("CyberbaneMadmax-Kin-NameF", "Inés");
     this.Text("CyberbaneMadmax-Title-Kin", "Kin of the Aldecaldos");
+    this.Text("CyberbaneMadmax-Title-Kin-Effect", "The family speaks for you: each kill costs you 25% less standing with that gang, and you earn an extra 5% on every job.");
     this.Text("CyberbaneMadmax-Title-Kin-How", "Be counted as family by the Aldecaldos.");
     this.Text("CyberbaneMadmax-Title-RaffenBane", "Raffen-Bane");
+    this.Text("CyberbaneMadmax-Title-RaffenBane-Effect", "Enemies are 15% more likely to break, and rewards for kills pay 10% more.");
     this.Text("CyberbaneMadmax-Title-RaffenBane-How", "End three of the raffen's named Rivals with your own hand.");
     this.Text("CyberbaneMadmax-Title-ConvoyBreaker", "Convoy-Breaker");
+    this.Text("CyberbaneMadmax-Title-ConvoyBreaker-Effect", "Crews, Rivals and apex squads leave 20% more loot, and 5% more people recognise you.");
     this.Text("CyberbaneMadmax-Title-ConvoyBreaker-How", "Stop ten corporate convoys on the Badlands roads.");
     this.Text("CyberbaneMadmax-Title-StarCatcher", "Star-Catcher");
+    this.Text("CyberbaneMadmax-Title-StarCatcher-Effect", "Vendors charge 4% less, and crews, Rivals and apex squads leave 10% more loot.");
     this.Text("CyberbaneMadmax-Title-StarCatcher-How", "Recover five black boxes from downed AVs.");
     this.Text("CyberbaneMadmax-Title-Fire", "Friend of the Fire");
+    this.Text("CyberbaneMadmax-Title-Fire-Effect", "Sparing people earns 50% more goodwill with their gang, and people find you 10% less frightening.");
     this.Text("CyberbaneMadmax-Title-Fire-How", "Hold five nomad camps against the raffen.");
     this.Text("CyberbaneMadmax-Title-WordKept", "Word Kept");
+    this.Text("CyberbaneMadmax-Title-WordKept-Effect", "You earn an extra 8% on every job, and paying a gang off costs 15% less.");
     this.Text("CyberbaneMadmax-Title-WordKept-How", "Keep twenty promises on the road without breaking one.");
     this.Text("CyberbaneMadmax-Title-Raffen", "Raffen");
+    this.Text("CyberbaneMadmax-Title-Raffen-Effect", "People read you as 15% more frightening, and crews, Rivals and apex squads leave 10% more loot. Vendors charge 5% more.");
     this.Text("CyberbaneMadmax-Title-Raffen-How", "Stand with the Wraiths against the clans.");
     this.Text("CyberbaneMadmax-Pin-Fire", "Nomad fire");
     this.Text("CyberbaneMadmax-PinWhy-Convoy", "Corporate freight on the road. Stop it and the cargo is yours.");

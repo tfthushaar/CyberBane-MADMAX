@@ -25,6 +25,12 @@ $text = Get-Content $versionFile -Raw
 $text = [regex]::Replace($text, 'public func MMVersion\(\) -> String = "[^"]*"', "public func MMVersion() -> String = `"$Version`"")
 [System.IO.File]::WriteAllText($versionFile, $text, (New-Object System.Text.UTF8Encoding($false)))
 
+# The README's version badge follows it, so it never falls behind a release.
+$readme = Join-Path $root 'README.md'
+$readmeText = [System.IO.File]::ReadAllText($readme)
+$readmeText = [regex]::Replace($readmeText, 'badge/version-\d+\.\d+\.\d+-', "badge/version-$Version-")
+[System.IO.File]::WriteAllText($readme, $readmeText, (New-Object System.Text.UTF8Encoding($false)))
+
 & python -I (Join-Path $PSScriptRoot 'check_loc.py')
 if ($LASTEXITCODE -ne 0) { throw "Localization check failed." }
 & python -I (Join-Path $PSScriptRoot 'checks.py')
