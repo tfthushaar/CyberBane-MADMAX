@@ -9,6 +9,9 @@ Exits 1 if any check fails. Each check prints one line, and a line per problem i
   wraps      a wrapped game event (cb func) calls wrappedMethod as a statement and never keeps or returns its value
   talk ids   no two talk actions share an id
   settings   every setting has a label and a description in the English, and is read somewhere outside its class
+  mod settings  Mod Settings is called only from Core/Bridge.reds, and only to register or unregister MADMAX's own
+             listener: its other calls take a mod's name, and Mod Settings 0.2.24 and older crash when asked about a
+             mod they have no page for (CyberBane 3.0.6 crashed every 2.31 player that way)
 """
 import pathlib
 import re
@@ -107,12 +110,30 @@ def check_settings(code: dict) -> list:
     return problems
 
 
+MOD_SETTINGS_FILE = SRC / "Core" / "Bridge.reds"
+MOD_SETTINGS_ALLOWED = {"RegisterListenerToClass", "RegisterListenerToModifications",
+                        "UnregisterListenerToClass", "UnregisterListenerToModifications"}
+
+
+def check_mod_settings(code: dict) -> list:
+    problems = []
+    for path, text in code.items():
+        where = path.relative_to(SRC).as_posix()
+        for no, line in enumerate(text.splitlines(), 1):
+            for call in re.findall(r"\bModSettings\.(\w+)\s*\(", line):
+                if path != MOD_SETTINGS_FILE:
+                    problems.append(f"{where}:{no}: calls Mod Settings ({call}) outside Core/Bridge.reds")
+                elif call not in MOD_SETTINGS_ALLOWED:
+                    problems.append(f"{where}:{no}: calls Mod Settings' {call}, which can crash it for a mod it lacks")
+    return problems
+
+
 def main() -> int:
     code = all_code()
     failed = 0
     for name, problems in (("removed", check_removed()), ("abilities", check_abilities(code)),
                            ("wraps", check_wraps(code)), ("talk ids", check_talk_ids(code)),
-                           ("settings", check_settings(code))):
+                           ("settings", check_settings(code)), ("mod settings", check_mod_settings(code))):
         print(f"{name}: {'ok' if not problems else str(len(problems)) + ' problem(s)'}")
         for p in problems:
             print(f"  {p}")
