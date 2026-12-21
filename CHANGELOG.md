@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.0.9 (22 December 2026)
+
+**New**
+- A chapter of its own in Cyberbane's new guide (Cyberbane 3.0.9).
+
+**Fixes**
+- **(Experimental)** **Convoys and trucks wait for you.** They stay where they set off from until you come, as long as the
+  job is open, instead of leaving on the hour without you. Skipping time to the hour no longer loses the job, and one
+  interrupted by loading a save starts again.
+- A caravan's pin moves along with it. It stayed on an empty road after the caravan had left.
+- If you came for a stranded family and nobody turned up, that no longer counts as a broken promise.
+
+**Translators:** new lines: everything starting `CyberbaneMadmax-Guide-`. Lines ending `-How`, `-Do`, `-Tips` and
+`-Settings` are lists with one point a line, so keep every `\n`.
+
 ## 1.0.8 (19 December 2026)
 
 **New**

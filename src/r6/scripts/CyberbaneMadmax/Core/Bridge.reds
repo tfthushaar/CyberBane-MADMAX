@@ -509,3 +509,13 @@ public func MMEarnedStanding(game: GameInstance, faction: CName, acting: Float) 
 public func MMEarnedStanding(game: GameInstance, faction: CName, acting: Float) -> Float {
   return acting;
 }
+
+// A page of the guide on Cyberbane's Hub (API level 8), under MADMAX's chapter, with a button to `card` (n"" for none).
+@if(ModuleExists("Cyberbane.Api8"))
+public func MMGuidePage(game: GameInstance, nameKey: CName, textKey: CName, card: CName) -> Void {
+  CyberbaneAPI.AddGuidePage(game, n"CyberbaneMadmax-Guide-Chapter", nameKey, textKey, card);
+}
+
+@if(!ModuleExists("Cyberbane.Api8"))
+public func MMGuidePage(game: GameInstance, nameKey: CName, textKey: CName, card: CName) -> Void {
+}

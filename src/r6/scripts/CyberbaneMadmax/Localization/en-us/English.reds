@@ -45,6 +45,7 @@ public class MMLocalizationEnUs extends ModLocalizationPackage {
     this.DefineClans();
     this.DefineJobs();
     this.DefineSettings();
+    this.DefineGuide();
   }
 
   private func DefineNations() -> Void {
@@ -500,5 +501,47 @@ public class MMLocalizationEnUs extends ModLocalizationPackage {
     this.Text("CyberbaneMadmax-Settings-CrewKin-Desc", "Aldecaldos in your crew drive the nation's own cars, the nations send errands for your crew, kin who fall get a pyre at the next fire, and corporations try to buy them away. Needs Cyberbane 2.9.0 or later.");
     this.Text("CyberbaneMadmax-Settings-Warlords", "Road warlords");
     this.Text("CyberbaneMadmax-Settings-Warlords-Desc", "A raffen warlord sets up a toll on a Badlands road for a week, as a Rival in a stronghold. Break it and the road is free, and the Badlands are the nations' until the next one comes. Needs Cyberbane 2.9.0 or later.");
+  }
+
+  // The guide on Cyberbane's Hub (Cyberbane 3.0.9): this mod's chapter, then its pages. A page has a name for the list, a
+  // short opening text (-Text), and up to four parts (-How, -Do, -Tips, -Settings), which Cyberbane shows under its own
+  // headings in that order. A part is a list of points, one to a line: keep every \n between them. Words in quotes are a
+  // button, screen or setting, so give them the words you gave those. A page longer than the English is drawn a little
+  // smaller to fit.
+  private func DefineGuide() -> Void {
+    this.Text("CyberbaneMadmax-Guide-Chapter", "The open road");
+    this.Text("CyberbaneMadmax-Guide-Nations", "The Nomad Nations");
+    this.Text("CyberbaneMadmax-Guide-Nations-Text", "Four nations travel the roads out here: the Snake Nation, MetaCorp, the Jodes and Thelas. They hear about you and make up their own minds.");
+    this.Text("CyberbaneMadmax-Guide-Nations-How", "They never send anybody after you. One that dislikes you stops calling, and one that trusts you brings you the big jobs.\nEvery Wraith you kill sounds good to all four nations, and every Aldecaldo sounds bad.\nOnce a month the family may take a blood price instead of a grudge.\nIf you were a nomad before Night City, they know your name already. If you were a corpo, they've heard that too.");
+    this.Text("CyberbaneMadmax-Guide-Nations-Do", "See where you stand with each of them on the Gangs screen, or on the Nomad Relay with the Browser Extension Framework.\nWhen the family names a blood price you have two days. Pay it in the thread or on the clan's page.");
+    this.Text("CyberbaneMadmax-Guide-Nations-Settings", "\"How much the Nations care\" sets how much what you do moves them.");
+    this.Text("CyberbaneMadmax-Guide-Icarus", "Icarus");
+    this.Text("CyberbaneMadmax-Guide-Icarus-Text", "Work in the Badlands comes through Icarus, whom nobody has ever met.");
+    this.Text("CyberbaneMadmax-Guide-Icarus-How", "Drive out past the city and stay a while. When there's something, he texts you what it is, who it's for, where and when.\nIt's one job at a time.\nA convoy or a truck waits where it sets off, and rolls once you're there and the hour has come.\nAt a camp, a crash site or a ransom, be there before the time runs out.\nIf \"Where messages go\" isn't your phone, his offers still come, but you can't answer and you've promised nothing.");
+    this.Text("CyberbaneMadmax-Guide-Icarus-Do", "Answer him in the thread. Say no and nobody minds. Yes is a promise, and people out here take that seriously.");
+    this.Text("CyberbaneMadmax-Guide-Icarus-Settings", "\"Work on the road\" turns his work off, and \"How often work comes\" sets the pace.");
+    this.Text("CyberbaneMadmax-Guide-Work", "Work on the road");
+    this.Text("CyberbaneMadmax-Guide-Work-Text", "Icarus has a few kinds of work, and each pays in its own way.");
+    this.Text("CyberbaneMadmax-Guide-Work-How", "Corporate freight crosses the Badlands, and what you stop is yours. A nation may then ask you to hold the wreck until its own truck comes.\nThe Wraiths raid camps, and the Aldecaldos fight beside whoever turns up. They take people too, so pay the ransom or go and get them.\nSometimes a corporate AV comes down in the hills. Get to the black box first, then decide who gets it.\nSome trucks need riding with, on a long haul, through a sandstorm, past Militech to the SoCal crossing, or out of Night City for good. Stay near the truck until it arrives.\nSome work is hunting, a Biotechnica field crew out on the flats or one of your own Wraith Rivals. Only your own kill is paid.");
+    this.Text("CyberbaneMadmax-Guide-Work-Settings", "\"Convoy raids\", \"Camp raids\", \"Ransoms\", \"Downed AVs\", \"Long hauls\", \"Border runs\", \"Ways out\", \"Raffen hunts\" and \"Biotechnica Flats\" each switch one off.\n\"Raids mostly at night\" decides when the raffen ride.");
+    this.Text("CyberbaneMadmax-Guide-Code", "Your word and the Share");
+    this.Text("CyberbaneMadmax-Guide-Code-Text", "The Nomad Code is simple. Keep your word.");
+    this.Text("CyberbaneMadmax-Guide-Code-How", "Keep a promise and whoever asked thinks better of you. Try and fail, and they know you tried.\nSay yes and never come, and every nation hears about it.\nWhen a nation tips you off to a convoy, part of what it carried is theirs. That part is the Share.\nPay it and you're good for the next tip. Leave it for three days and it counts as a broken promise.");
+    this.Text("CyberbaneMadmax-Guide-Code-Do", "Pay the Share whichever way suits you. Answer the text, press \"Pay the share\" on the Hub or the Nomad Relay, or hand it over at a fire.\nYou're never charged twice.");
+    this.Text("CyberbaneMadmax-Guide-Code-Settings", "\"The Share\" and \"Salvage claims\" each switch one off.");
+    this.Text("CyberbaneMadmax-Guide-Fire", "Fires, riders and kin");
+    this.Text("CyberbaneMadmax-Guide-Fire-Text", "Some nights a nomad fire is lit near you and marked on your map.");
+    this.Text("CyberbaneMadmax-Guide-Fire-How", "Kin is as close as it gets. When the family counts you as its own they tell you, and one of them can join your crew for good.\nAldecaldos on your crew drive the nation's own cars, run errands for the clans, and get a pyre at the next fire if they fall.\nThe corporations will try to buy them away.");
+    this.Text("CyberbaneMadmax-Guide-Fire-Do", "Go and talk to the Aldecaldos around it. Ask \"What's the word from the nations?\", or say \"I've come to pay the Share.\"\nOnce the Aldecaldos trust you, ask \"Anybody riding out tonight?\" Pay their keep and one of them rides with you until dawn, two once you're kin.");
+    this.Text("CyberbaneMadmax-Guide-Fire-Settings", "\"The Fire\", \"Dog-soldiers\" and \"The family and your crew\" each switch one off.");
+    this.Text("CyberbaneMadmax-Guide-Road", "Caravans, warlords, storms");
+    this.Text("CyberbaneMadmax-Guide-Road-Text", "The road itself has its own trouble.");
+    this.Text("CyberbaneMadmax-Guide-Road-How", "Aldecaldo caravans drive between camps near you. Ride along for a stretch, or see off the raffen who jump one, and the clan notices.\nNext to a truck or a caravan, the kills its people see you make count with them.\nNow and then a raffen warlord sets up a toll on a stretch of road and holds it for a week. That's a Rival in a stronghold.\nBreak the stronghold and the Badlands belong to the nations until the next warlord comes.\nIn a sandstorm you can't see raiders until they're close, and they know it.");
+    this.Text("CyberbaneMadmax-Guide-Road-Do", "Read your texts when the dust comes up. A family stranded out there may need bringing in.");
+    this.Text("CyberbaneMadmax-Guide-Road-Settings", "\"Caravans\", \"Road warlords\" and \"Sandstorms\" each switch one off.");
+    this.Text("CyberbaneMadmax-Guide-Relay", "The Nomad Relay");
+    this.Text("CyberbaneMadmax-Guide-Relay-Text", "With the Browser Extension Framework installed, any computer's browser has the Nomad Relay.");
+    this.Text("CyberbaneMadmax-Guide-Relay-How", "The Nations, the Road and the Clans each have a page there, with buttons to pay the Share and the blood price.\nThe Hub then keeps one short card for the job you're on.\nWithout the framework, all of that is on the Hub's Gangs screen.");
+    this.Text("CyberbaneMadmax-Guide-Relay-Settings", "MADMAX has its own page in Mod Settings, and every kind of work can be switched off there.\n\"Texts from the road\" off keeps the road quiet.");
   }
 }

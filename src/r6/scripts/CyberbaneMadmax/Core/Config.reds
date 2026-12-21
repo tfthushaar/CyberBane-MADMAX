@@ -40,8 +40,8 @@ public abstract class MMConfig {
   public static func JobRetryGap() -> Float = 1800.0
   public static func JobLookEveryTicks() -> Int32 = 15
   public static func JobAnswerWait() -> Float = 3600.0
-  // A yes counts only while V can still make the job: a convoy's or a haul's start, an event's end, at least this far off
-  // (Road/Jobs.reds, StillReachable). The start comes sooner after the offer than the answer's own wait runs out.
+  // A yes counts only while V can still make the job: its hours at least this far from out (Road/Jobs.reds,
+  // StillReachable).
   public static func JobAnswerLead() -> Float = 600.0
   public static func BidChance() -> Float = 0.25
 
@@ -49,10 +49,20 @@ public abstract class MMConfig {
   public static func ConvoyLeadSeconds() -> Float = 1200.0
   public static func ConvoyWindowSeconds() -> Float = 7200.0
   public static func ConvoySpeed() -> Float = 14.0
-  // How long after setting off a convoy must be on the road, and how near its start V counts as having been there.
-  public static func ConvoyMeetSeconds() -> Float = 360.0
-  public static func ConvoyMeetReach() -> Float = 300.0
-  public static func ConvoyStartSlack() -> Float = 25.0   // on paper this far past its start: it has left without V
+  // It waits at its start through the window, and Cyberbane is asked for it once V is this near (Cyberbane puts a convoy
+  // on the road within 300 m). Past its window with V there, it is held this much longer, this many times. Once on the
+  // road it has at least this long to get where it is going (game seconds; a real minute is 480).
+  public static func ConvoyAskReach() -> Float = 280.0
+  public static func ConvoyLateSeconds() -> Float = 3600.0
+  public static func ConvoyLateWaits() -> Int32 = 2
+  public static func ConvoyRoadSeconds() -> Float = 5400.0
+  // On paper this far past its start it goes back there, and is asked for again this many ticks on.
+  public static func ConvoyStartSlack() -> Float = 90.0
+  public static func ConvoyAskAgainTicks() -> Int32 = 10
+  // An event job lost to a load, while Cyberbane has another event on: asked for again this many ticks on, with at least
+  // this much of its hours left.
+  public static func EventAskAgainTicks() -> Int32 = 20
+  public static func EventWindowLeast() -> Float = 1800.0
   // In a sandstorm the road crawls.
   public static func StormConvoySpeed() -> Float = 9.0
   public static func RouteStartMin() -> Float = 200.0

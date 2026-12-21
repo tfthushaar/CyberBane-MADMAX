@@ -88,7 +88,8 @@ public class MMCaravans extends IScriptable {
     let near = IsDefined(player) && Vector4.Distance(player.GetWorldPosition(), where) <= MMConfig.HaulAmbushReach();
     let state = CyberbaneAPI.ConvoyState(game, h);
     if outcome == CBConvoyOutcomeRunning() {
-      if this.m_pin > 0 && state >= CBConvoyBoarding() {
+      // Where it is, on paper too: left at its start, the pin stood on an empty road once the caravan had gone.
+      if this.m_pin > 0 {
         CyberbaneAPI.MovePin(game, this.m_pin, where);
       }
       if near && state >= CBConvoyDriving() {

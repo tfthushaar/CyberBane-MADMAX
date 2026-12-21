@@ -92,6 +92,7 @@ public class MMJobBook extends ScriptableSystem {
   public func OfferedAt() -> Float { return this.m_offeredAt; }
   public func From() -> Float { return this.m_from; }
   public func Until() -> Float { return this.m_until; }
+  public func SetUntil(t: Float) -> Void { this.m_until = t; }
   public func NextAt() -> Float { return this.m_nextAt; }
   public func SetNextAt(t: Float) -> Void { this.m_nextAt = t; }
 

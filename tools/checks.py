@@ -12,6 +12,8 @@ Exits 1 if any check fails. Each check prints one line, and a line per problem i
   mod settings  Mod Settings is called only from Core/Bridge.reds, and only to register or unregister MADMAX's own
              listener: its other calls take a mod's name, and Mod Settings 0.2.24 and older crash when asked about a
              mod they have no page for (CyberBane 3.0.6 crashed every 2.31 player that way)
+  guide      every guide page fits CyberBane's Hub in English with room for longer languages (twenty lines of seventy
+             letters with its parts), and every part (-How, -Do, -Tips, -Settings) belongs to a page
 """
 import pathlib
 import re
@@ -128,12 +130,52 @@ def check_mod_settings(code: dict) -> list:
     return problems
 
 
+GUIDE_LINES, GUIDE_WIDTH = 20, 70   # CyberBane's room for a page (its tools/check_loc.py)
+
+
+def guide_lines(english: dict, page: str) -> int:
+    lines = [english.get(page + "-Text", "")]
+    for part in ("How", "Do", "Tips", "Settings"):
+        points = [p for p in english.get(f"{page}-{part}", "").split("\\n") if p]
+        if points:
+            lines += ["", "HEADING"] + ["- " + p for p in points]
+    total = 0
+    for line in lines:
+        total += 1
+        run = 0
+        for word in line.replace('\\"', '"').split(" "):
+            need = len(word) if run == 0 else run + 1 + len(word)
+            if need > GUIDE_WIDTH:
+                total += 1
+                need = len(word)
+            run = need
+    return total
+
+
+def check_guide() -> list:
+    problems = []
+    english = dict(re.findall(r'this\.Text\(\s*"([^"]+)"\s*,\s*"((?:[^"\\]|\\.)*)"\s*\)', ENGLISH.read_text(encoding="utf-8")))
+    pages = [k[:-5] for k in english if k.startswith("CyberbaneMadmax-Guide-") and k.endswith("-Text")]
+    for page in pages:
+        n = guide_lines(english, page)
+        if n > GUIDE_LINES:
+            problems.append(f"{page} takes {n} lines on the Hub with its parts, over {GUIDE_LINES}")
+    for key in english:
+        part = re.match(r"(CyberbaneMadmax-Guide-.+)-(?:How|Do|Tips|Settings)$", key)
+        if part and part.group(1) not in pages:
+            problems.append(f"{key} belongs to no page")
+    if not pages:
+        problems.append("no guide pages found")
+    return problems
+
+
 def main() -> int:
     code = all_code()
     failed = 0
     for name, problems in (("removed", check_removed()), ("abilities", check_abilities(code)),
                            ("wraps", check_wraps(code)), ("talk ids", check_talk_ids(code)),
-                           ("settings", check_settings(code)), ("mod settings", check_mod_settings(code))):
+                           ("settings", check_settings(code)), ("mod settings", check_mod_settings(code)),
+                           ("guide", check_guide())):
         print(f"{name}: {'ok' if not problems else str(len(problems)) + ' problem(s)'}")
         for p in problems:
             print(f"  {p}")

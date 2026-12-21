@@ -11,7 +11,8 @@ What it checks, over src/r6/scripts/CyberbaneMadmax:
   - MMTf(n"Key", [a, b]) passes as many slots as the English uses ({0} {1} ...), and a line read with MMT uses none;
   - every Define method of the English class is called from DefineTexts, and every call has its method.
 A this.Text line outside the English file (the loader's own test package) defines its key there and is not a use.
-It also lists English lines no code names: a key built at run time is fine, a forgotten one is not.
+It also lists English lines no code names: a key built at run time is fine, a forgotten one is not. A guide page's parts
+(-How, -Do, -Tips, -Settings) are found by CyberBane from the page's key, so they count as named when the page is.
 """
 import pathlib
 import re
@@ -28,6 +29,7 @@ KEY_RE = re.compile(r'n?"(CyberbaneMadmax-[A-Za-z0-9-]+)"')
 MMTF_RE = re.compile(r'MMTf\(\s*n"(CyberbaneMadmax-[A-Za-z0-9-]+)"\s*,\s*\[')
 MMT_RE = re.compile(r'MMT\(\s*n"(CyberbaneMadmax-[A-Za-z0-9-]+)"\s*\)')
 SLOT_RE = re.compile(r"\{(\d+)\}")
+GUIDE_PART_RE = re.compile(r"(CyberbaneMadmax-Guide-.+)-(?:How|Do|Tips|Settings)$")
 
 
 def count_args(text: str, start: int) -> int:
@@ -141,6 +143,11 @@ def main() -> int:
             if value is not None and SLOT_RE.search(value):
                 print(f"SLOTS    {m.group(1)}: read with MMT, but the English has a slot  ({path.relative_to(ROOT)})")
                 problems += 1
+
+    for key in english:
+        part = GUIDE_PART_RE.match(key)
+        if part and part.group(1) in used:
+            used.add(key)
 
     unused = sorted(k for k in english if k not in used)
     for key in unused:

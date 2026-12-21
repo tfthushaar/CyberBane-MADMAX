@@ -125,6 +125,7 @@ public class MMCore extends MMCoreBase {
     this.CheckPlaythrough(game);
     this.MakeCard(game);
     this.ListNations(game);
+    MMGuide(game);
     if !IsDefined(this.m_jobs) {
       this.m_jobs = MMMakeJobs();
     }

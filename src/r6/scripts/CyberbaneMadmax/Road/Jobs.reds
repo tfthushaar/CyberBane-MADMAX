@@ -91,6 +91,11 @@ public class MMJobs extends MMJobsBase {
   // This session's part of the current job: whether its world part was asked for, and Cyberbane's handles.
   private let m_started: Bool;
   private let m_convoy: Int32;
+  // A convoy's: seen on the road, how often its window was held open for V, and the tick the job's world part may be asked
+  // for again.
+  private let m_onRoad: Bool;
+  private let m_lateWaits: Int32;
+  private let m_askTick: Int32;
   private let m_ambush: Int32;
   private let m_scav: Int32;
   private let m_pin: Int32;
@@ -260,7 +265,8 @@ public class MMJobs extends MMJobsBase {
     } else {
       this.Run(game, book);
     }
-    this.m_caravans.Tick(game, s, this.m_convoy > 0 || quiet, this.m_ticks);
+    let convoyJob = book.State() == MMJobAccepted() && (book.Kind() == MMJobConvoy() || MMJobIsHaul(book.Kind()));
+    this.m_caravans.Tick(game, s, convoyJob || quiet, this.m_ticks);
     if s.share && this.m_ticks % 15 == 7 && !quiet {
       this.SharesTick(game, book);
     }
@@ -1025,8 +1031,8 @@ public class MMJobs extends MMJobsBase {
     if book.Kind() == MMJobHunt() || book.Kind() == MMJobClaim() || book.Kind() == MMJobStranded() {
       return MMRoadNow(game) < book.Until();
     }
-    let end = MMJobIsEvent(book.Kind()) ? book.Until() : book.From();
-    return MMGameSeconds(game) <= end - MMConfig.JobAnswerLead();
+    // An event is there until its hours are out, and a convoy waits for V at its start as long (RunConvoy).
+    return MMGameSeconds(game) <= book.Until() - MMConfig.JobAnswerLead();
   }
 
   private func Accept(game: GameInstance, book: ref<MMJobBook>, promised: Bool) -> Void {
@@ -1077,11 +1083,28 @@ public class MMJobs extends MMJobsBase {
     }
   }
 
+  // A convoy waits where it sets off through the job's window, and Cyberbane is asked for it once V is near (RunConvoy):
+  // it rolls with V there. Asked for with V's yes, it left on the hour with V still on the way, and within a minute of
+  // that the job was over (1.0.9). The pin has no end of its own: it goes with the job.
   private func StartConvoy(game: GameInstance, book: ref<MMJobBook>) -> Void {
-    if book.PointCount() < 2 {
+    let haul = MMJobIsHaul(book.Kind());
+    if book.PointCount() < 2 || !CyberbaneAPI.FactionOn(haul ? n"Aldecaldos" : this.CorpFaction(book.Corp())) {
       this.Finish(game, book, MMEndLost());
       return;
     }
+    this.m_started = true;
+    this.m_convoy = 0;
+    this.m_onRoad = false;
+    this.m_lateWaits = 0;
+    this.m_askTick = 0;
+    this.m_nearTicks = 0;
+    this.m_ambush = 0;
+    this.m_pin = MMPin(game, haul ? n"CyberbaneMadmax-Pin-Haul" : n"CyberbaneMadmax-Pin-Convoy",
+                       haul ? n"CyberbaneMadmax-PinWhy-Haul" : n"CyberbaneMadmax-PinWhy-Convoy", book.Point(0), 0.0);
+  }
+
+  // V is near its start: Cyberbane's convoy, to set off on the hour, or now when the hour has come.
+  private func SendConvoy(game: GameInstance, book: ref<MMJobBook>, now: Float) -> Bool {
     let haul = MMJobIsHaul(book.Kind());
     let corp = book.Corp();
     let route: array<Vector4>;
@@ -1097,91 +1120,77 @@ public class MMJobs extends MMJobsBase {
     }
     spec.crew = haul ? MMAldecaldoCrew() : MMConvoyCrew(corp);
     spec.route = route;
-    spec.startsIn = MaxF(book.From() - MMGameSeconds(game), 0.0);
+    spec.startsIn = MaxF(book.From() - now, 0.0);
     spec.speed = MMRoadSpeed(this.S(game).storms && MMInSandstorm(game) ? MMConfig.StormConvoySpeed() : MMConfig.ConvoySpeed());
     spec.hostile = !haul;
     spec.rams = !haul && (corp == MMCorpMilitech() || corp == MMCorpKangTao());
     spec.leadFlees = !haul && (corp == MMCorpBiotechnica() || corp == MMCorpArasaka());
     this.m_convoy = CyberbaneAPI.RequestConvoy(game, spec);
-    if this.m_convoy <= 0 {
-      MMLog.Info(s"Cyberbane would not take the convoy: \(CyberbaneAPI.ConvoyWhyNot(game)).");
-      this.Finish(game, book, MMEndLost());
-      return;
+    return this.m_convoy > 0;
+  }
+
+  // The window has closed on a convoy that has not set off. V at its start is given longer, so skipping time there, or the
+  // road being held, does not cost V the job.
+  private func ConvoyOverdue(book: ref<MMJobBook>, now: Float, near: Bool) -> Bool {
+    if now <= book.Until() {
+      return false;
     }
-    this.m_started = true;
-    this.m_nearTicks = 0;
-    this.m_ambush = 0;
-    this.m_pin = MMPin(game, haul ? n"CyberbaneMadmax-Pin-Haul" : n"CyberbaneMadmax-Pin-Convoy",
-                       haul ? n"CyberbaneMadmax-PinWhy-Haul" : n"CyberbaneMadmax-PinWhy-Convoy", book.Point(0), book.Until());
+    if near && this.m_lateWaits < MMConfig.ConvoyLateWaits() {
+      this.m_lateWaits += 1;
+      book.SetUntil(now + MMConfig.ConvoyLateSeconds());
+      return false;
+    }
+    return true;
+  }
+
+  // Cyberbane's convoy is no longer at its start, and V never met it: back to waiting for V there.
+  private func ConvoyWaits(game: GameInstance) -> Void {
+    if CyberbaneAPI.ConvoyOutcome(game, this.m_convoy) == CBConvoyOutcomeRunning() {
+      CyberbaneAPI.ReleaseConvoy(game, this.m_convoy);
+    }
+    this.m_convoy = 0;
+    this.m_askTick = this.m_ticks + MMConfig.ConvoyAskAgainTicks();
+  }
+
+  // V never came for it (a promise broken), or V was there and Cyberbane could not put it on the road (nobody's fault).
+  private func NotMet(game: GameInstance, book: ref<MMJobBook>, near: Bool) -> Void {
+    MMLog.Info(s"A convoy was not met where it set off (V there: \(near)); it goes on without V.");
+    this.Finish(game, book, !near && this.Broke(book) ? MMEndBroken() : MMEndLost());
   }
 
   private func RunConvoy(game: GameInstance, book: ref<MMJobBook>, now: Float) -> Void {
     let haul = MMJobIsHaul(book.Kind());
     if !this.m_started {
-      // After a load Cyberbane's convoy is gone: not set off yet, ask again; under way, the road moved on.
-      if now < book.From() {
-        this.StartConvoy(game, book);
+      // After a load Cyberbane's convoy is gone. One V was already fighting over is let go; any other waits at its start.
+      if book.Engaged() || now > book.Until() {
+        this.Finish(game, book, MMEndLost());
       } else {
+        this.StartConvoy(game, book);
+      }
+      return;
+    }
+    if now >= book.From() && MMStoryHolds(game) {
+      this.m_heldAway = true;
+    }
+    let atStart = Vector4.Distance(this.VPos(game), book.Point(0)) <= MMConfig.ConvoyAskReach();
+    if this.m_convoy <= 0 {
+      if this.ConvoyOverdue(book, now, atStart) {
+        this.NotMet(game, book, atStart);
+        return;
+      }
+      if atStart && this.m_ticks >= this.m_askTick && !this.SendConvoy(game, book, now) {
+        MMLog.Info(s"Cyberbane would not take the convoy: \(CyberbaneAPI.ConvoyWhyNot(game)).");
         this.Finish(game, book, MMEndLost());
       }
       return;
     }
     let h = this.m_convoy;
-    if now >= book.From() && MMStoryHolds(game) {
-      this.m_heldAway = true;
-    }
     let state = CyberbaneAPI.ConvoyState(game, h);
     let outcome = CyberbaneAPI.ConvoyOutcome(game, h);
-    if state == CBConvoyContact() {
-      book.SetEngaged();
-    }
     let where = CyberbaneAPI.ConvoyWhere(game, h);
     let near = Vector4.Distance(this.VPos(game), where) <= MMConfig.HaulAmbushReach();
-    // Met where it sets off, or not at all. Cyberbane puts a convoy's cars within a couple of metres of its route's
-    // height, which is only known at the route's points, so one caught further along a hilly road may never be put down.
-    // Not on the road soon after setting off: V wasn't there (a promise broken), or V was and Cyberbane couldn't place
-    // it (nobody's fault).
-    // Only once it has left its start on paper: Cyberbane (2.9.8) holds a convoy V waits at until its cars can be put down.
-    if outcome == CBConvoyOutcomeRunning() && state == CBConvoyPaper() && now > book.From() + MMConfig.ConvoyMeetSeconds()
-       && (book.PointCount() == 0 || Vector4.Distance(where, book.Point(0)) > MMConfig.ConvoyStartSlack()) {
-      let there = book.PointCount() > 0 && Vector4.Distance(this.VPos(game), book.Point(0)) <= MMConfig.ConvoyMeetReach();
-      MMLog.Info(s"A convoy was not met where it set off (V there: \(there)); it goes on without V.");
-      CyberbaneAPI.ReleaseConvoy(game, h);
-      this.Finish(game, book, there ? MMEndLost() : (this.Broke(book) ? MMEndBroken() : MMEndLost()));
-      return;
-    }
-    if outcome == CBConvoyOutcomeRunning() {
-      if this.m_pin > 0 && state >= CBConvoyBoarding() {
-        CyberbaneAPI.MovePin(game, this.m_pin, where);
-      }
-      if haul {
-        if near && state >= CBConvoyDriving() {
-          this.m_nearTicks += 1;
-        }
-        if book.Kind() == MMJobExodus() && this.PersonLost(game, near, state) {
-          CyberbaneAPI.ReleaseConvoy(game, h);
-          this.Finish(game, book, MMEndFailed());
-          return;
-        }
-        if this.m_ambush == 0 && near && state == CBConvoyDriving() {
-          this.HaulAmbush(game, book, where, h);
-        }
-        if this.m_ambush > 0 && !this.m_lawDone {
-          if CyberbaneAPI.GroupAlive(game, this.m_ambush) > 0 {
-            this.m_ambushSeen = true;
-          } else {
-            if this.m_ambushSeen {
-              this.m_lawDone = true;
-              this.ConvoyLaw(game, this.m_ambush);
-            }
-          }
-        }
-      }
-      if now > book.Until() {
-        CyberbaneAPI.ReleaseConvoy(game, h);
-        this.Finish(game, book, book.Engaged() ? MMEndFailed() : (this.Broke(book) ? MMEndBroken() : MMEndLost()));
-      }
-      return;
+    if state == CBConvoyContact() {
+      book.SetEngaged();
     }
     if outcome == CBConvoyOutcomeBroken() {
       if haul {
@@ -1192,6 +1201,23 @@ public class MMJobs extends MMJobsBase {
         this.QueueLoot(where, MMCorpLootTier(book.Corp()));
         this.Finish(game, book, MMEndKept());
         this.MaybeClaim(game, offerer, where, book.Corp());
+      }
+      return;
+    }
+    if outcome == CBConvoyOutcomeRunning() && state >= CBConvoyBoarding() {
+      this.OnRoad(game, book, now, state, where, near, haul);
+      return;
+    }
+    if !this.m_onRoad {
+      // Still on paper. Cyberbane puts a convoy's cars close to its route's height, which is only known at the route's
+      // points, so one caught further along a hilly road may never be put down: past its start it goes back there, and is
+      // asked for again while V is near.
+      if outcome != CBConvoyOutcomeRunning() || Vector4.Distance(where, book.Point(0)) > MMConfig.ConvoyStartSlack() {
+        this.ConvoyWaits(game);
+        return;
+      }
+      if this.ConvoyOverdue(book, now, atStart) {
+        this.NotMet(game, book, atStart);   // ReleaseWorld lets it go
       }
       return;
     }
@@ -1212,6 +1238,45 @@ public class MMJobs extends MMJobsBase {
       return;
     }
     this.Finish(game, book, MMEndLost());   // released, or a handle Cyberbane no longer knows
+  }
+
+  // A convoy with its cars in the world: the pin goes with it, and a haul has its rider, its raiders and its law.
+  private func OnRoad(game: GameInstance, book: ref<MMJobBook>, now: Float, state: Int32, where: Vector4, near: Bool, haul: Bool) -> Void {
+    // However late in the window it set off, there is time for the road ahead of it.
+    if !this.m_onRoad {
+      this.m_onRoad = true;
+      book.SetUntil(MaxF(book.Until(), now + MMConfig.ConvoyRoadSeconds()));
+    }
+    if this.m_pin > 0 {
+      CyberbaneAPI.MovePin(game, this.m_pin, where);
+    }
+    if haul {
+      if near && state >= CBConvoyDriving() {
+        this.m_nearTicks += 1;
+      }
+      if book.Kind() == MMJobExodus() && this.PersonLost(game, near, state) {
+        CyberbaneAPI.ReleaseConvoy(game, this.m_convoy);
+        this.Finish(game, book, MMEndFailed());
+        return;
+      }
+      if this.m_ambush == 0 && near && state == CBConvoyDriving() {
+        this.HaulAmbush(game, book, where, this.m_convoy);
+      }
+      if this.m_ambush > 0 && !this.m_lawDone {
+        if CyberbaneAPI.GroupAlive(game, this.m_ambush) > 0 {
+          this.m_ambushSeen = true;
+        } else {
+          if this.m_ambushSeen {
+            this.m_lawDone = true;
+            this.ConvoyLaw(game, this.m_ambush);
+          }
+        }
+      }
+    }
+    if now > book.Until() {
+      CyberbaneAPI.ReleaseConvoy(game, this.m_convoy);
+      this.Finish(game, book, book.Engaged() ? MMEndFailed() : (this.Broke(book) ? MMEndBroken() : MMEndLost()));
+    }
   }
 
   // The one on their way out joins V once V is with the truck, as a bodyguard would on Cyberbane's level 5; before that
@@ -1291,9 +1356,13 @@ public class MMJobs extends MMJobsBase {
       }
       return;   // its handler says how it ends (EventEnded)
     }
-    // After a load Cyberbane's event is gone: still to come, ask for it again; otherwise the road moved on.
+    // After a load Cyberbane's event is gone: until its hours are out it is asked for again, and again a little later when
+    // Cyberbane has another event on just then.
     let kind = book.Kind();
-    if now < book.From() && book.PointCount() > 0 {
+    if now < book.Until() && book.PointCount() > 0 {
+      if this.m_ticks < this.m_askTick {
+        return;
+      }
       let sender = MMAldecaldosSender();
       if kind == MMJobStar() {
         sender = MMNationSender(MMNationIndex(n"MetaCorp"));
@@ -1302,10 +1371,12 @@ public class MMJobs extends MMJobsBase {
       if kind == MMJobFields() {
         sender = MMNationSender(MMNationIndex(n"Thelas"));
       }
-      if this.StartEv(game, MMEventOfJob(kind), n"", book.Point(0), book.From() - now, sender, book.Until() - book.From()) {
-        this.m_started = true;
-        return;
+      let window = MaxF(book.Until() - MaxF(book.From(), now), MMConfig.EventWindowLeast());
+      this.m_started = this.StartEv(game, MMEventOfJob(kind), n"", book.Point(0), MaxF(book.From() - now, 0.0), sender, window);
+      if !this.m_started {
+        this.m_askTick = this.m_ticks + MMConfig.EventAskAgainTicks();
       }
+      return;
     }
     this.Finish(game, book, MMEndLost());
   }
@@ -1398,6 +1469,7 @@ public class MMJobs extends MMJobsBase {
         this.m_person = MMRequestEscort(game, MMExodusPerson(false, RandRange(0, 2)), false);
         if this.m_person <= 0 {
           this.m_person = 0;   // Cyberbane couldn't send them yet: asked again on the next tick
+          this.m_heldAway = true;   // V came for them: their hours running out now breaks no promise
           return;
         }
         book.SetEngaged();
@@ -1737,6 +1809,9 @@ public class MMJobs extends MMJobsBase {
     this.m_scav = 0;
     this.m_pin = 0;
     this.m_started = false;
+    this.m_onRoad = false;
+    this.m_lateWaits = 0;
+    this.m_askTick = 0;
     this.m_nearTicks = 0;
     this.m_awayTicks = 0;
   }
