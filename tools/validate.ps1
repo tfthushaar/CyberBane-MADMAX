@@ -64,6 +64,12 @@ foreach ($p in $needed) {
 if ($LASTEXITCODE -ne 0) { throw "Localization check failed." }
 & python -I (Join-Path $PSScriptRoot 'checks.py')
 if ($LASTEXITCODE -ne 0) { throw "A build check failed (removed scripts, abilities, wraps, talk ids or settings)." }
+# No Codeware reflection value is asked a question every object can answer (CyberBane's tools/check_reflection.py).
+$reflection = Join-Path $CyberbaneDir 'tools/check_reflection.py'
+if (Test-Path $reflection) {
+  & python -I $reflection $mm
+  if ($LASTEXITCODE -ne 0) { throw "check_reflection.py failed." }
+}
 
 $sandbox = Join-Path ([System.IO.Path]::GetTempPath()) ("madmax-validate-" + [Guid]::NewGuid().ToString('N'))
 $scripts = Join-Path $sandbox 'scripts'
